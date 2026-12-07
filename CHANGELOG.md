@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.1](https://github.com/hilmi-raif/atoitalk/compare/v1.1.0...v1.1.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **ui:** refine overlay navigation, mobile viewport, and upload retries ([869daf0](https://github.com/hilmi-raif/atoitalk/commit/869daf0f61586ab392e606118c87596e79e77778))
+
 ## [1.1.0](https://github.com/hilmi-raif/atoitalk/compare/v1.0.0...v1.1.0) (2026-11-14)
 
 
