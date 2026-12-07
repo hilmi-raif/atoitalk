@@ -12,7 +12,7 @@ interface LoadingModalProps {
 
 export function LoadingModal({ isOpen, className, overlayClassName }: LoadingModalProps) {
   return (
-    <Dialog open={isOpen} onOpenChange={() => {}}>
+    <Dialog open={isOpen} dismissible={false} onOpenChange={() => {}}>
       <DialogContent
         className={cn(
           "bg-transparent border-none shadow-none flex items-center justify-center w-auto max-w-none [&>button]:hidden outline-none",

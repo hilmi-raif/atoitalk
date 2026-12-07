@@ -1,15 +1,21 @@
 import { toast } from "@/lib/toast";
 import { adminService } from "@/services/admin.service";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createQueryWrapper } from "../../../../test/query-wrapper";
-import { UserBanDialog, UserResetDialog, UserUnbanDialog } from "../user-action-dialogs";
+import {
+  UserBanDialog,
+  UserDetailDialog,
+  UserResetDialog,
+  UserUnbanDialog,
+} from "../user-action-dialogs";
 
 vi.mock("@/services/admin.service", () => ({
   adminService: {
     banUser: vi.fn(),
     unbanUser: vi.fn(),
     resetUserInfo: vi.fn(),
+    getUser: vi.fn(),
   },
 }));
 vi.mock("@/lib/toast", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -66,6 +72,23 @@ describe("admin user action dialogs", () => {
       expect(close).not.toHaveBeenCalled();
     }
   );
+
+  it("does not let Back close user details while they are loading", async () => {
+    let finish!: (value: never) => void;
+    vi.mocked(adminService.getUser).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        })
+    );
+    render(<UserDetailDialog open onOpenChange={close} userId="loading-u" />, context);
+    fireEvent(window, new PopStateEvent("popstate"));
+    expect(screen.getByRole("dialog", { name: "User Detail" })).toBeInTheDocument();
+    expect(close).not.toHaveBeenCalled();
+    await act(async () => {
+      finish({ id: "loading-u" } as never);
+    });
+  });
 
   it.each(["", "24"])(
     "bans with an optional duration (%s) and invalidates affected lists",

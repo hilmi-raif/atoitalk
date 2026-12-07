@@ -77,7 +77,7 @@ export default function InvitePage() {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen bg-background p-4">
         <Loader2 className="h-8 w-8 animate-spin text-primary mb-4" />
-        <p className="text-muted-foreground">Loading invite info...</p>
+        <p className="text-muted-foreground">Loading invite info</p>
       </div>
     );
   }
@@ -152,7 +152,7 @@ export default function InvitePage() {
                 {isJoining ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Joining...
+                    Joining
                   </>
                 ) : (
                   "Join Group"

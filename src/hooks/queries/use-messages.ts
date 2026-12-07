@@ -1,4 +1,5 @@
 import { debugLog, errorLog } from "@/lib/logger";
+import { readRetryOptions, requestRetryDelay, shouldRetryRequest, waitForRetry } from "@/lib/retry";
 import { messageService } from "@/services";
 import { useChatStore } from "@/store";
 import type {
@@ -9,7 +10,6 @@ import type {
   SendMessageRequest,
 } from "@/types";
 import { InfiniteData, useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { AxiosError } from "axios";
 import { useCallback, useState } from "react";
 
 export function useMessages(chatId: string | null, options?: { enabled?: boolean }) {
@@ -44,16 +44,7 @@ export function useMessages(chatId: string | null, options?: { enabled?: boolean
     getPreviousPageParam: (firstPage) =>
       firstPage.meta.has_prev ? firstPage.meta.prev_cursor : undefined,
     enabled: chatId !== null && (options?.enabled ?? true),
-    retry: (failureCount, error) => {
-      const axiosError = error as AxiosError;
-      if (
-        axiosError?.response?.status === 403 ||
-        axiosError?.response?.status === 404 ||
-        axiosError?.response?.status === 400
-      )
-        return false;
-      return failureCount < 3;
-    },
+    ...readRetryOptions,
     refetchOnWindowFocus: false,
   });
 }
@@ -131,12 +122,8 @@ export function useJumpToMessage(chatId: string | null) {
             attempt: attempts,
           });
 
-          if (attempts >= maxAttempts) {
-            debugLog("Jump to message failed after max attempts", { chatId, targetMessageId });
-            return false;
-          }
-
-          await new Promise((resolve) => setTimeout(resolve, 1000 * Math.pow(2, attempts - 1)));
+          if (attempts >= maxAttempts || !shouldRetryRequest(error)) return false;
+          await waitForRetry(requestRetryDelay(attempts - 1, error));
         }
       }
       return false;
@@ -178,6 +165,7 @@ export function useSendMessage() {
 
   return useMutation({
     mutationFn: (data: SendMessageRequest) => messageService.sendMessage(data),
+    retry: false,
     onSuccess: (newMessage) => {
       queryClient.setQueriesData<InfiniteData<PaginatedResponse<Message>>>(
         { queryKey: ["messages", newMessage.chat_id], exact: true },

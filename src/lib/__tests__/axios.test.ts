@@ -139,6 +139,14 @@ describe("API authentication interceptors", () => {
     }
   );
 
+  it("lets a retrying upload handle its own rate-limit response", async () => {
+    rejectWith(429, { error: "Slow down" });
+    await expect(
+      api.post("/api/media/upload", {}, { suppressRateLimitToast: true })
+    ).rejects.toMatchObject({ response: { status: 429 } });
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
   it("preserves the session and original error for non-auth failures", async () => {
     useAuthStore.getState().setCredentials("jwt", user);
     rejectWith(503, { error: "Unavailable" });

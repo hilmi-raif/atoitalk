@@ -29,7 +29,7 @@ function setup(overrides: Partial<Props> = {}, withTextarea = true) {
 }
 describe("delete-message confirmation", () => {
   it.each(["edit", "reply", "both"])(
-    "clears a matching %s context and requests composer focus before confirmation",
+    "clears a matching %s context without focusing the composer",
     (kind) => {
       const props = setup({
         editMessage: kind !== "reply" ? ({ id: "m1" } as Props["editMessage"]) : null,
@@ -39,7 +39,7 @@ describe("delete-message confirmation", () => {
       const focus = vi.spyOn(props.textareaRef.current!, "focus");
       fireEvent.click(screen.getByRole("button", { name: "Delete", exact: true }));
       expect(props.textareaRef.current).toHaveValue("");
-      expect(focus).toHaveBeenCalled();
+      expect(focus).not.toHaveBeenCalled();
       expect(props.setEditMessage).toHaveBeenCalledTimes(kind === "reply" ? 0 : 1);
       expect(props.setAttachmentMode).toHaveBeenCalledTimes(kind === "reply" ? 0 : 1);
       expect(props.setReplyTo).toHaveBeenCalledTimes(kind === "edit" ? 0 : 1);

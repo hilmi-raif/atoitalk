@@ -55,12 +55,20 @@ export const LoadingScreen = ({
   useEffect(() => {
     onVisibilityChange?.(ready);
   }, [ready, onVisibilityChange]);
+  useLayoutEffect(() => {
+    if (!ready) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [ready]);
   if (!ready) return null;
   return (
     <div
       role="status"
       aria-live="polite"
-      className="fixed inset-0 z-[9999] bg-background flex flex-col items-center justify-center p-4"
+      className="fixed inset-0 z-[9999] bg-background flex flex-col items-center justify-center p-4 overflow-hidden overscroll-none touch-none"
     >
       <motion.div
         initial={{ scale: 0.8, opacity: 0 }}

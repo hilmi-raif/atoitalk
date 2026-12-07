@@ -37,6 +37,7 @@ export function useUpdateProfile() {
 
   return useMutation({
     mutationFn: (data: UpdateProfileRequest) => userService.updateProfile(data),
+    retry: false,
     onSuccess: (updatedUser) => {
       setUser(updatedUser);
       queryClient.setQueryData(["user", "current"], updatedUser);

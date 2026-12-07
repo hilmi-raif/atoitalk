@@ -1,6 +1,8 @@
 import { ExternalToast, toast as sonnerToast } from "sonner";
 
-const generateId = () => Date.now().toString();
+let nextToastId = 0;
+
+const generateId = () => `${Date.now()}-${++nextToastId}`;
 
 const dismissAll = () => sonnerToast.dismiss();
 

@@ -65,4 +65,22 @@ describe("chat composer keyboard behavior", () => {
     expect(props.onEmojiOpenChange).toHaveBeenCalledWith(true);
     expect(props.onSendMessage).not.toHaveBeenCalled();
   });
+
+  it.each(["Send message", "Attachment", "Emoji"] as const)(
+    "prevents blur on pointerdown for %s action button",
+    (action) => {
+      const { container } = setup();
+      const button =
+        action === "Send message"
+          ? screen.getByRole("button", { name: "Send message" })
+          : action === "Attachment"
+            ? container.querySelector("button:has(svg.lucide-file)")!
+            : container.querySelector("button:has(svg.lucide-smile)")!;
+
+      const event = new MouseEvent("pointerdown", { bubbles: true, cancelable: true });
+      const preventDefault = vi.spyOn(event, "preventDefault");
+      button.dispatchEvent(event);
+      expect(preventDefault).toHaveBeenCalledOnce();
+    }
+  );
 });

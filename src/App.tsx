@@ -13,6 +13,7 @@ import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar.tsx";
 import { Toaster } from "@/components/ui/sonner";
 import { WebSocketProvider } from "@/context/websocket-context";
 import { CHAT_LAYOUT_BREAKPOINT, useIsMobile } from "@/hooks/use-mobile";
+import { registerAppBackHandler } from "@/hooks/use-overlay-history";
 import ChatRoom from "@/pages/chat-room.tsx";
 import ForgotPassword from "@/pages/forgot-password";
 import GoogleCallback from "@/pages/google-callback";
@@ -22,6 +23,7 @@ import Login from "@/pages/login";
 import MobileChatListPage from "@/pages/mobile-chat-list";
 import Register from "@/pages/register";
 import { useAuthStore, useUIStore } from "@/store";
+import { useIsFetching, useIsMutating } from "@tanstack/react-query";
 import { AnimatePresence } from "motion/react";
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import {
@@ -86,6 +88,34 @@ const AnimatedRoutes = () => {
   };
 
   const navigate = useNavigate();
+  const isBusy = useUIStore((state) => state.isBusy);
+  const globalLoading = useUIStore((state) => state.globalLoading);
+  const activeQueries = useIsFetching();
+  const activeMutations = useIsMutating();
+
+  useEffect(() => {
+    const pathname = location.pathname;
+    registerAppBackHandler(
+      () => {
+        if (/^\/chat\/(?:u\/[^/]+|[^/]+)\/?$/.test(pathname)) {
+          navigate("/chat", { replace: true });
+        }
+      },
+      {
+        url: `${location.pathname}${location.search}${location.hash}`,
+        locked: () => isBusy || globalLoading || activeQueries > 0 || activeMutations > 0,
+      }
+    );
+  }, [
+    activeMutations,
+    activeQueries,
+    globalLoading,
+    isBusy,
+    location.hash,
+    location.pathname,
+    location.search,
+    navigate,
+  ]);
 
   useEffect(() => {
     const handleUnauthorized = () => {

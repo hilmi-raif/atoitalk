@@ -48,7 +48,11 @@ export function ReportActionDialogs({
 }: ReportActionDialogsProps) {
   return (
     <>
-      <Dialog open={resolveOpen} onOpenChange={(val) => !isPending && onResolveOpenChange(val)}>
+      <Dialog
+        open={resolveOpen}
+        dismissible={!isPending}
+        onOpenChange={(val) => !isPending && onResolveOpenChange(val)}
+      >
         <DialogContent
           onInteractOutside={(e) => isPending && e.preventDefault()}
           onEscapeKeyDown={(e) => isPending && e.preventDefault()}
@@ -97,7 +101,11 @@ export function ReportActionDialogs({
         </DialogContent>
       </Dialog>
 
-      <Dialog open={rejectOpen} onOpenChange={(val) => !isPending && onRejectOpenChange(val)}>
+      <Dialog
+        open={rejectOpen}
+        dismissible={!isPending}
+        onOpenChange={(val) => !isPending && onRejectOpenChange(val)}
+      >
         <DialogContent
           onInteractOutside={(e) => isPending && e.preventDefault()}
           onEscapeKeyDown={(e) => isPending && e.preventDefault()}

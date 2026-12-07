@@ -81,7 +81,7 @@ describe("chat discovery and cache hydration", () => {
     expect(chatService.getChatById).toHaveBeenCalledWith(chat.id, expect.any(AbortSignal));
   });
 
-  it.each([400, 403, 404])("does not retry permanent detail errors (%s)", async (status) => {
+  it.each([400, 401, 403, 404])("does not retry permanent detail errors (%s)", async (status) => {
     vi.mocked(chatService.getChatById).mockRejectedValue({ response: { status } });
     const { result } = renderHook(() => useChat(chat.id), context);
     await waitFor(() => expect(result.current.isError).toBe(true));

@@ -49,6 +49,7 @@ export const Captcha = forwardRef<CaptchaHandle, CaptchaProps>(
     useImperativeHandle(ref, () => ({
       reset: () => {
         clearRetryResetTimer();
+        pendingExecuteRef.current = false;
         if (!enabled) {
           if (mode === "auto")
             queueMicrotask(() => {
@@ -56,7 +57,7 @@ export const Captcha = forwardRef<CaptchaHandle, CaptchaProps>(
             });
           return;
         }
-        setCaptchaToken(null);
+        if (mode === "auto") setCaptchaToken(null);
         turnstileRef.current?.reset();
       },
       execute: () => {
@@ -67,7 +68,7 @@ export const Captcha = forwardRef<CaptchaHandle, CaptchaProps>(
           });
           return;
         }
-        setCaptchaToken(null);
+        if (mode === "auto") setCaptchaToken(null);
         if (mode === "execute" && !isWidgetReadyRef.current) {
           pendingExecuteRef.current = true;
           return;
@@ -84,7 +85,7 @@ export const Captcha = forwardRef<CaptchaHandle, CaptchaProps>(
       if (!enabled && mode === "auto" && !hasRestoredRef.current) {
         hasRestoredRef.current = true;
         onVerify(disabledResponse);
-      } else if (enabled && existingToken && !hasRestoredRef.current) {
+      } else if (enabled && mode === "auto" && existingToken && !hasRestoredRef.current) {
         hasRestoredRef.current = true;
         onVerify(existingToken);
       }
@@ -100,21 +101,21 @@ export const Captcha = forwardRef<CaptchaHandle, CaptchaProps>(
 
     const handleVerify = (token: string) => {
       clearRetryResetTimer();
-      setCaptchaToken(token);
+      if (mode === "auto") setCaptchaToken(token);
       onVerify(token);
     };
 
     const handleError = (error?: unknown) => {
-      setCaptchaToken(null);
       pendingExecuteRef.current = false;
       if (mode === "auto") {
+        setCaptchaToken(null);
         scheduleWidgetReset();
       }
       onError?.(error);
     };
 
     const handleExpire = () => {
-      setCaptchaToken(null);
+      if (mode === "auto") setCaptchaToken(null);
       onExpire?.();
     };
 

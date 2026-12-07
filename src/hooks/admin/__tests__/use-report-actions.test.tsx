@@ -23,6 +23,25 @@ beforeEach(() => {
 afterEach(() => query.client.clear());
 
 describe("useReportActions", () => {
+  it("opens details after loading completes", async () => {
+    let finish!: (value: never) => void;
+    vi.mocked(adminService.getReportDetail).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        })
+    );
+    const { result } = setup();
+    let pending!: Promise<void>;
+    act(() => {
+      pending = result.current.detailState.handleViewDetail("r1");
+    });
+    await act(async () => {
+      finish({ id: "r1" } as never);
+      await pending;
+    });
+    expect(result.current.detailState.detailOpen).toBe(true);
+  });
   it("does not fetch or mutate without a selected report", () => {
     const { result } = setup();
     act(() => {

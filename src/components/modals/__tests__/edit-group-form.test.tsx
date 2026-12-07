@@ -130,7 +130,7 @@ describe("group editing through real mutations", () => {
     vi.useFakeTimers();
     fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(30000);
+      await vi.advanceTimersByTimeAsync(92400);
     });
     expect(mediaService.uploadDirectMedia).not.toHaveBeenCalled();
     expect(chatService.updateGroup).not.toHaveBeenCalled();
@@ -238,7 +238,7 @@ describe("group editing through real mutations", () => {
     await waitFor(() => expect(onClose).toHaveBeenCalledWith(false));
     expect(mediaService.uploadDirectMedia).toHaveBeenCalledWith(
       expect.objectContaining({ name: "portrait.png", type: "image/png" }),
-      { usage: "group_avatar", captchaToken: "avatar-token" }
+      { usage: "group_avatar", captchaToken: "avatar-token", signal: expect.any(AbortSignal) }
     );
     expect(chatService.updateGroup).toHaveBeenCalledWith(
       "group-1",
@@ -255,10 +255,20 @@ describe("group editing through real mutations", () => {
       const { onClose } = setup();
       fireEvent.change(screen.getByLabelText("Group Name"), { target: { value: "Draft" } });
       if (stage !== "update") await crop();
+      if (stage === "captcha") vi.useFakeTimers();
       fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
-      if (stage !== "update")
-        fireEvent.click(screen.getByText(stage === "captcha" ? "Fail avatar" : "Verify avatar"));
-      await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Failed to update group"));
+      if (stage === "captcha") {
+        for (let attempt = 0; attempt < 3; attempt++) {
+          fireEvent.click(screen.getByText("Fail avatar"));
+          await act(() => vi.advanceTimersByTimeAsync(1200));
+        }
+        expect(toast.error).toHaveBeenCalledExactlyOnceWith("Failed to update group");
+      } else {
+        if (stage === "storage") fireEvent.click(screen.getByText("Verify avatar"));
+        await waitFor(() =>
+          expect(toast.error).toHaveBeenCalledExactlyOnceWith("Failed to update group")
+        );
+      }
       expect(screen.getByLabelText("Group Name")).toHaveValue("Draft");
       expect(onClose).not.toHaveBeenCalled();
       expect(screen.getByRole("button", { name: "Save Changes" })).toBeEnabled();

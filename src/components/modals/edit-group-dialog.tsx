@@ -1,4 +1,4 @@
-import { Captcha, CaptchaHandle } from "@/components/auth/captcha";
+import { Captcha } from "@/components/auth/captcha";
 import { ImageCropper } from "@/components/image-cropper";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -16,12 +16,12 @@ import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useUpdateGroup } from "@/hooks/mutations/use-group";
+import { useAvatarUpload } from "@/hooks/use-avatar-upload";
 import { getInitials } from "@/lib/avatar-utils";
 import { errorLog } from "@/lib/logger";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { groupDescriptionSchema, groupNameSchema } from "@/lib/validators";
-import { mediaService } from "@/services/media.service";
 import { ChatListItem } from "@/types";
 import { Camera, Trash2, Users } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
@@ -63,27 +63,13 @@ export function EditGroupDialog({ isOpen, onClose, chat }: EditGroupDialogProps)
   const [removeAvatar, setRemoveAvatar] = useState(false);
   const [isGroupSubmitting, setIsGroupSubmitting] = useState(false);
   const groupAvatarInputRef = useRef<HTMLInputElement>(null);
-  const captchaRef = useRef<CaptchaHandle>(null);
-  const captchaResolverRef = useRef<((token: string) => void) | null>(null);
-  const captchaRejecterRef = useRef<((error: Error) => void) | null>(null);
+  const { captchaRef, handleCaptchaVerify, handleCaptchaError, uploadAvatar } = useAvatarUpload(
+    isOpen,
+    "group_avatar"
+  );
 
   const { mutateAsync: updateGroup, isPending: isUpdating } = useUpdateGroup();
   const isSubmitting = isGroupSubmitting || isUpdating;
-
-  const solveGroupAvatarCaptcha = () =>
-    new Promise<string>((resolve, reject) => {
-      captchaResolverRef.current = resolve;
-      captchaRejecterRef.current = reject;
-      captchaRef.current?.execute();
-
-      window.setTimeout(() => {
-        if (captchaResolverRef.current === resolve) {
-          captchaResolverRef.current = null;
-          captchaRejecterRef.current = null;
-          reject(new Error("Captcha verification timed out"));
-        }
-      }, 30000);
-    });
 
   useEffect(() => {
     if (isOpen) {
@@ -195,11 +181,8 @@ export function EditGroupDialog({ isOpen, onClose, chat }: EditGroupDialogProps)
       let avatarMediaId: string | undefined;
 
       if (groupAvatar && !removeAvatar) {
-        const captchaToken = await solveGroupAvatarCaptcha();
-        const media = await mediaService.uploadDirectMedia(groupAvatar, {
-          usage: "group_avatar",
-          captchaToken,
-        });
+        const media = await uploadAvatar(groupAvatar);
+        if (!media) return;
         avatarMediaId = media.id;
       }
 
@@ -222,24 +205,15 @@ export function EditGroupDialog({ isOpen, onClose, chat }: EditGroupDialogProps)
     }
   };
 
-  const handleCaptchaVerify = (token: string) => {
-    captchaResolverRef.current?.(token);
-    captchaResolverRef.current = null;
-    captchaRejecterRef.current = null;
-  };
-
-  const handleCaptchaError = () => {
-    captchaRejecterRef.current?.(new Error("Captcha verification failed"));
-    captchaResolverRef.current = null;
-    captchaRejecterRef.current = null;
-    toast.error("Captcha verification failed", { id: "group-captcha-error" });
-  };
-
   const initials = getInitials(chat.name);
 
   return (
     <>
-      <Dialog open={isOpen} onOpenChange={(val) => !isSubmitting && onClose(val)}>
+      <Dialog
+        open={isOpen}
+        dismissible={!isSubmitting}
+        onOpenChange={(val) => !isSubmitting && onClose(val)}
+      >
         <DialogContent
           size="default"
           onInteractOutside={(e) => (cropModalOpen || isSubmitting) && e.preventDefault()}
@@ -399,6 +373,7 @@ export function EditGroupDialog({ isOpen, onClose, chat }: EditGroupDialogProps)
         action="group-avatar-upload"
         onVerify={handleCaptchaVerify}
         onError={handleCaptchaError}
+        onExpire={handleCaptchaError}
       />
     </>
   );

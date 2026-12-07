@@ -3,7 +3,7 @@ import { errorLog } from "@/lib/logger";
 import { toast } from "@/lib/toast";
 import { ReportDetailResponse, ReportListResponse, adminService } from "@/services/admin.service";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 export function useReportActions() {
   const queryClient = useQueryClient();
@@ -11,6 +11,7 @@ export function useReportActions() {
   const [detailReportId, setDetailReportId] = useState<string | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const [isFetchingDetail, setIsFetchingDetail] = useState(false);
+  const detailRequest = useRef(0);
 
   const [resolveOpen, setResolveOpen] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
@@ -51,6 +52,7 @@ export function useReportActions() {
   });
 
   const handleViewDetail = async (reportId: string) => {
+    const request = ++detailRequest.current;
     setIsFetchingDetail(true);
     try {
       await queryClient.fetchQuery({
@@ -58,13 +60,15 @@ export function useReportActions() {
         queryFn: () => adminService.getReportDetail(reportId),
         staleTime: 1000 * 60 * 5,
       });
+      if (request !== detailRequest.current) return;
       setDetailReportId(reportId);
       setDetailOpen(true);
     } catch (error) {
+      if (request !== detailRequest.current) return;
       toast.error("Failed to load report details");
       errorLog(error);
     } finally {
-      setIsFetchingDetail(false);
+      if (request === detailRequest.current) setIsFetchingDetail(false);
     }
   };
 

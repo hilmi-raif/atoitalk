@@ -8,6 +8,10 @@ vi.mock("@/hooks/use-mobile", () => ({
   CHAT_LAYOUT_BREAKPOINT: 1024,
   useIsMobile: () => state.mobile,
 }));
+vi.mock("@tanstack/react-query", () => ({
+  useIsFetching: () => 0,
+  useIsMutating: () => 0,
+}));
 vi.mock("@/components/layouts/app-sidebar.tsx", () => ({
   AppSidebar: () => <aside>Chat sidebar</aside>,
 }));

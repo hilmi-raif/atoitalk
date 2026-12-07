@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 import ChatRoom from "../chat-room";
@@ -9,15 +9,34 @@ const state = vi.hoisted(() => ({
   list: {} as Record<string, unknown>,
   deletion: {} as Record<string, unknown>,
   header: {} as Record<string, unknown>,
+  isMobile: false,
+  viewportHeight: undefined as number | undefined,
+  onComposerFocus: undefined as (() => void) | undefined,
+  onComposerBlur: undefined as (() => void) | undefined,
 }));
 vi.mock("@/hooks/chat-room/use-chat-room", () => ({ useChatRoom: () => state.room }));
+vi.mock("@/hooks/use-mobile", () => ({
+  CHAT_LAYOUT_BREAKPOINT: 1024,
+  useIsMobile: () => state.isMobile,
+}));
+vi.mock("@/hooks/use-visual-viewport-height", () => ({
+  useVisualViewportHeight: () => state.viewportHeight,
+}));
 vi.mock("@/components/ui/sidebar.tsx", () => ({
-  SidebarInset: ({ children }: { children: ReactNode }) => <main>{children}</main>,
+  SidebarInset: ({ children, ...props }: React.ComponentProps<"main">) => (
+    <main {...props}>{children}</main>
+  ),
 }));
 vi.mock("@/components/chat/chat-footer", () => ({
   default: (props: Record<string, unknown>) => {
     state.footer = props;
-    return <div>Composer boundary</div>;
+    return (
+      <textarea
+        aria-label="Composer"
+        onFocus={props.onComposerFocus as () => void}
+        onBlur={props.onComposerBlur as () => void}
+      />
+    );
   },
 }));
 vi.mock("@/components/chat/chat-message-list", () => ({
@@ -43,6 +62,8 @@ vi.mock("@/components/modals/delete-message-dialog.tsx", () => ({
 }));
 
 beforeEach(() => {
+  state.isMobile = false;
+  state.viewportHeight = undefined;
   state.room = {
     returnStack: [],
     handleEditMessage: vi.fn(),
@@ -51,6 +72,17 @@ beforeEach(() => {
     handleReturnJump: vi.fn(),
     handleScrollToBottom: vi.fn(),
   };
+});
+
+it("does not use visual viewport height on mobile while preserving desktop height classes", () => {
+  state.isMobile = true;
+  state.viewportHeight = 480;
+  const { container, rerender } = render(<ChatRoom />);
+  expect(container.querySelector("main")).not.toHaveStyle({ height: "480px" });
+
+  state.isMobile = false;
+  rerender(<ChatRoom />);
+  expect(container.querySelector("main")).not.toHaveStyle({ height: "480px" });
 });
 
 it("normalizes absent chat and selection state at component boundaries", () => {
@@ -63,6 +95,23 @@ it("normalizes absent chat and selection state at component boundaries", () => {
   });
   expect(state.footer.chat).toBeUndefined();
   expect(state.footer.showReturnButton).toBe(false);
+});
+
+it("does not resize the mobile shell for browser toolbar changes", () => {
+  state.isMobile = true;
+  state.viewportHeight = window.innerHeight - 60;
+  render(<ChatRoom />);
+  expect(screen.getByRole("main")).not.toHaveStyle({ height: `${state.viewportHeight}px` });
+});
+
+it("fits the mobile shell to the viewport while the composer keyboard is open", () => {
+  state.isMobile = true;
+  state.viewportHeight = window.innerHeight - 300;
+  render(<ChatRoom />);
+  fireEvent.focus(screen.getByRole("textbox", { name: "Composer" }));
+  expect(screen.getByRole("main")).toHaveStyle({ height: `${state.viewportHeight}px` });
+  fireEvent.blur(screen.getByRole("textbox", { name: "Composer" }));
+  expect(screen.getByRole("main")).not.toHaveStyle({ height: `${state.viewportHeight}px` });
 });
 
 it("preserves loaded identity, selected messages and return navigation", () => {

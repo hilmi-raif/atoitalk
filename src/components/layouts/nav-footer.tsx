@@ -247,7 +247,7 @@ export function NavFooter({
         onSuccess={() => {
           toast.success("Account deleted successfully.");
           setOpenDeleteAccount(false);
-          setGlobalLoading(true, "Goodbye...");
+          setGlobalLoading(true, "Goodbye");
           setTimeout(() => {
             logout().then(() => {
               navigate("/login");

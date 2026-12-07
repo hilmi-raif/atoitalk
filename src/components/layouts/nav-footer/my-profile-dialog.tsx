@@ -1,4 +1,4 @@
-import { Captcha, CaptchaHandle } from "@/components/auth/captcha";
+import { Captcha } from "@/components/auth/captcha";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -15,12 +15,12 @@ import { GlobalLightbox } from "@/components/ui/lightbox";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { useUpdateProfile } from "@/hooks/queries";
+import { useAvatarUpload } from "@/hooks/use-avatar-upload";
 import { getInitials } from "@/lib/avatar-utils";
 import { errorLog } from "@/lib/logger";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { bioSchema, nameSchema, usernameSchema } from "@/lib/validators";
-import { mediaService } from "@/services/media.service";
 import { ApiError, User } from "@/types";
 import { AxiosError } from "axios";
 import { Camera, Eye, Trash2 } from "lucide-react";
@@ -61,23 +61,23 @@ export function MyProfileDialog({
   onOpenChangeEmail: () => void;
 }) {
   const [accountData, setAccountData] = useState({
-    name: user.full_name,
-    username: user.username,
-    bio: user.bio || "",
+    name: user?.full_name || "",
+    username: user?.username || "",
+    bio: user?.bio || "",
     avatarFile: null as File | null,
-    avatarPreview: user.avatar || null,
+    avatarPreview: user?.avatar || null,
     deleteAvatar: false,
   });
 
   useEffect(() => {
     setAccountData((prev) => ({
       ...prev,
-      name: user.full_name,
-      username: user.username,
-      bio: user.bio || "",
-      avatarPreview: user.avatar || null,
+      name: user?.full_name || "",
+      username: user?.username || "",
+      bio: user?.bio || "",
+      avatarPreview: user?.avatar || null,
     }));
-  }, [user.full_name, user.username, user.bio, user.avatar]);
+  }, [user?.full_name, user?.username, user?.bio, user?.avatar]);
 
   const [profileErrors, setProfileErrors] = useState<ProfileErrors>({});
   const [isModalAvatarLoaded, setIsModalAvatarLoaded] = useState(false);
@@ -87,28 +87,14 @@ export function MyProfileDialog({
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [originalFilename, setOriginalFilename] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const captchaRef = useRef<CaptchaHandle>(null);
-  const captchaResolverRef = useRef<((token: string) => void) | null>(null);
-  const captchaRejecterRef = useRef<((error: Error) => void) | null>(null);
+  const { captchaRef, handleCaptchaVerify, handleCaptchaError, uploadAvatar } = useAvatarUpload(
+    open,
+    "user_avatar"
+  );
 
   const { mutateAsync: updateProfile, isPending: isUpdatingProfile } = useUpdateProfile();
   const [isProfileSubmitting, setIsProfileSubmitting] = useState(false);
   const isSubmitting = isProfileSubmitting || isUpdatingProfile;
-
-  const solveAvatarCaptcha = () =>
-    new Promise<string>((resolve, reject) => {
-      captchaResolverRef.current = resolve;
-      captchaRejecterRef.current = reject;
-      captchaRef.current?.execute();
-
-      window.setTimeout(() => {
-        if (captchaResolverRef.current === resolve) {
-          captchaResolverRef.current = null;
-          captchaRejecterRef.current = null;
-          reject(new Error("Captcha verification timed out"));
-        }
-      }, 30000);
-    });
 
   const validateField = (field: keyof ProfileErrors, value: string) => {
     const fieldSchema = {
@@ -126,16 +112,16 @@ export function MyProfileDialog({
   };
 
   const hasChanges =
-    accountData.name.trim() !== user.full_name.trim() ||
-    accountData.username.trim() !== user.username.trim() ||
-    (accountData.bio || "").trim() !== (user.bio || "").trim() ||
+    (accountData.name || "").trim() !== (user?.full_name || "").trim() ||
+    (accountData.username || "").trim() !== (user?.username || "").trim() ||
+    (accountData.bio || "").trim() !== (user?.bio || "").trim() ||
     !!accountData.avatarFile ||
-    (accountData.deleteAvatar && !!user.avatar);
+    (accountData.deleteAvatar && !!user?.avatar);
 
   const handleUpdateProfile = async () => {
     const result = profileSchema.safeParse({
-      username: accountData.username.trim(),
-      name: accountData.name.trim(),
+      username: (accountData.username || "").trim(),
+      name: (accountData.name || "").trim(),
       bio: (accountData.bio || "").trim(),
     });
 
@@ -159,17 +145,14 @@ export function MyProfileDialog({
       let avatarMediaId: string | undefined;
 
       if (accountData.avatarFile && !accountData.deleteAvatar) {
-        const captchaToken = await solveAvatarCaptcha();
-        const media = await mediaService.uploadDirectMedia(accountData.avatarFile, {
-          usage: "user_avatar",
-          captchaToken,
-        });
+        const media = await uploadAvatar(accountData.avatarFile);
+        if (!media) return;
         avatarMediaId = media.id;
       }
 
       await updateProfile({
-        username: accountData.username.trim(),
-        full_name: accountData.name.trim(),
+        username: (accountData.username || "").trim(),
+        full_name: (accountData.name || "").trim(),
         bio: (accountData.bio || "").trim(),
         ...(avatarMediaId ? { avatar_media_id: avatarMediaId } : {}),
         ...(accountData.deleteAvatar ? { delete_avatar: true } : {}),
@@ -251,7 +234,11 @@ export function MyProfileDialog({
 
   return (
     <>
-      <Dialog open={open} onOpenChange={(val) => !isSubmitting && onOpenChange(val)}>
+      <Dialog
+        open={open}
+        dismissible={!isSubmitting}
+        onOpenChange={(val) => !isSubmitting && onOpenChange(val)}
+      >
         <DialogContent
           size="default"
           onInteractOutside={(e) =>
@@ -399,15 +386,21 @@ export function MyProfileDialog({
             <div className="flex flex-col">
               <Label htmlFor="email">Email</Label>
               <div className="flex gap-2 mt-3">
-                <Input id="email" type="email" value={user.email} disabled className="bg-muted" />
+                <Input
+                  id="email"
+                  type="email"
+                  value={user?.email || ""}
+                  disabled
+                  className="bg-muted"
+                />
                 <Button
                   variant="outline"
                   size="icon"
-                  disabled={!user.has_password || isSubmitting}
+                  disabled={!user?.has_password || isSubmitting}
                   onClick={() => {
                     onOpenChangeEmail();
                   }}
-                  title={!user.has_password ? "Set password first" : "Change Email"}
+                  title={!user?.has_password ? "Set password first" : "Change Email"}
                 >
                   <div className="h-4 w-4">
                     <svg
@@ -428,7 +421,7 @@ export function MyProfileDialog({
                   </div>
                 </Button>
               </div>
-              {!user.has_password && (
+              {!user?.has_password && (
                 <p className="text-[0.8rem] text-muted-foreground mt-2">
                   Set{" "}
                   <span
@@ -515,17 +508,9 @@ export function MyProfileDialog({
         ref={captchaRef}
         mode="execute"
         action="profile-avatar-upload"
-        onVerify={(token) => {
-          captchaResolverRef.current?.(token);
-          captchaResolverRef.current = null;
-          captchaRejecterRef.current = null;
-        }}
-        onError={() => {
-          captchaRejecterRef.current?.(new Error("Captcha verification failed"));
-          captchaResolverRef.current = null;
-          captchaRejecterRef.current = null;
-          toast.error("Captcha verification failed", { id: "profile-captcha-error" });
-        }}
+        onVerify={handleCaptchaVerify}
+        onError={handleCaptchaError}
+        onExpire={handleCaptchaError}
       />
     </>
   );

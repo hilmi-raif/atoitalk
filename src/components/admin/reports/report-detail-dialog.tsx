@@ -43,7 +43,7 @@ export function ReportDetailDialog({
   );
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} dismissible={!isLoading} onOpenChange={onOpenChange}>
       <DialogContent
         className="sm:max-w-[700px] max-h-[90vh] flex flex-col p-0 gap-0"
         onInteractOutside={(e) => {

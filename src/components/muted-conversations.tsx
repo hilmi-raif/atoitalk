@@ -5,15 +5,18 @@ import { ChatMute, useNotificationPreferences } from "@/lib/notification-prefere
 import { useAuthStore } from "@/store";
 import { PaginatedResponse } from "@/types";
 import { useInfiniteQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
 
 export function MutedConversations({
   open,
   busy,
   onUnmute,
+  onLoadingChange,
 }: {
   open: boolean;
   busy: boolean;
   onUnmute: (id: string) => Promise<void>;
+  onLoadingChange?: (loading: boolean) => void;
 }) {
   const token = useAuthStore((state) => state.token);
   const query = useInfiniteQuery({
@@ -34,6 +37,13 @@ export function MutedConversations({
     },
     getNextPageParam: (page) => (page.meta.has_next ? page.meta.next_cursor : undefined),
   });
+
+  useEffect(() => {
+    onLoadingChange?.(query.isLoading || query.isFetching);
+  }, [onLoadingChange, query.isFetching, query.isLoading]);
+
+  useEffect(() => () => onLoadingChange?.(false), [onLoadingChange]);
+
   return (
     <div className="h-64 min-h-0 overflow-hidden">
       <InfiniteList

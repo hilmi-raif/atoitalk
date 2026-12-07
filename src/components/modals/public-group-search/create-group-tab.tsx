@@ -311,6 +311,7 @@ export const CreateGroupTab = ({ activeTab, form }: CreateGroupTabProps) => {
         action="group-avatar-upload"
         onVerify={handleCaptchaVerify}
         onError={handleCaptchaError}
+        onExpire={handleCaptchaError}
       />
     </TabsContent>
   );

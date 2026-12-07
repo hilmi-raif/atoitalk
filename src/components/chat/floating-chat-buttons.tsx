@@ -61,8 +61,7 @@ export const FloatingChatButtons = ({
             <Button
               size="icon"
               className="h-10 w-10 rounded-full bg-background/95 backdrop-blur-sm text-foreground border border-border/80 shadow-md hover:bg-muted hover:shadow-lg transition-all"
-              onPointerDown={stopMomentum}
-              onClick={() => stopMomentum().then(onReturnJump)}
+              onClick={onReturnJump}
             >
               <SendToBack className="size-4" />
             </Button>

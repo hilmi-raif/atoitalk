@@ -2,8 +2,8 @@ import { Button } from "@/components/ui/button";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { useResetInviteCode } from "@/hooks/mutations/use-group";
 import { toast } from "@/lib/toast";
-import { Copy, Loader2, RefreshCw } from "lucide-react";
-import { useState } from "react";
+import { Copy, CopyCheck, Loader2, RefreshCw } from "lucide-react";
+import { useEffect, useState } from "react";
 
 interface InviteLinkSectionProps {
   chatId: string;
@@ -22,15 +22,31 @@ export const InviteLinkSection = ({
 }: InviteLinkSectionProps) => {
   const { mutate: resetInvite, isPending: isResetting } = useResetInviteCode();
   const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
+  const [copiedLink, setCopiedLink] = useState<{ value: string } | null>(null);
+  const [isCopying, setIsCopying] = useState(false);
+
+  useEffect(() => {
+    if (!copiedLink) return;
+    const timer = setTimeout(() => setCopiedLink(null), 2000);
+    return () => clearTimeout(timer);
+  }, [copiedLink]);
 
   const isExpired = inviteExpiresAt ? new Date(inviteExpiresAt) < new Date() : false;
 
   const inviteLink = inviteCode ? `${window.location.origin}/invite/${inviteCode}` : "";
 
-  const handleCopy = () => {
-    if (!inviteLink) return;
-    navigator.clipboard.writeText(inviteLink);
-    toast.success("Link copied to clipboard");
+  const handleCopy = async () => {
+    if (!inviteLink || isCopying || copiedLink?.value === inviteLink) return;
+    setIsCopying(true);
+    try {
+      await navigator.clipboard.writeText(inviteLink);
+      setCopiedLink({ value: inviteLink });
+      toast.success("Link copied to clipboard");
+    } catch {
+      toast.error("Failed to copy link");
+    } finally {
+      setIsCopying(false);
+    }
   };
 
   const handleReset = () => {
@@ -78,10 +94,14 @@ export const InviteLinkSection = ({
           size="icon"
           className="h-auto w-10 shrink-0 aspect-square"
           onClick={handleCopy}
-          disabled={!inviteCode || isExpired}
+          disabled={!inviteCode || isExpired || isCopying || copiedLink?.value === inviteLink}
           title="Copy Link"
         >
-          <Copy className="h-4 w-4" />
+          {copiedLink?.value === inviteLink ? (
+            <CopyCheck className="h-4 w-4" />
+          ) : (
+            <Copy className="h-4 w-4" />
+          )}
         </Button>
         {isAdminOrOwner && (
           <Button

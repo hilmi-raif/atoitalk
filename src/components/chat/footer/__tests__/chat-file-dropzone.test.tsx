@@ -57,10 +57,24 @@ describe("chat file selection and upload states", () => {
       container.querySelector('input[type="file"]')! as HTMLInputElement,
       "click"
     );
-    await waitFor(() => expect(screen.getByText("Uploading your file....")).toBeVisible());
+    await waitFor(() => expect(screen.getByText("Uploading your file")).toBeVisible());
     fireEvent.click(screen.getByText("cancel"));
     expect(props.onCancelUploads).toHaveBeenCalledOnce();
     expect(click).not.toHaveBeenCalled();
+  });
+  it("shows batch progress and retrying status while keeping cancellation available", async () => {
+    const files = [new File(["a"], "a.png"), new File(["b"], "b.png"), new File(["c"], "c.png")];
+    const { rerender, props } = setup({
+      isGlobalUploading: true,
+      uploadingFiles: files,
+      totalUploadCount: 4,
+    });
+    await waitFor(() => expect(screen.getByText("Uploading file 2 of 4")).toBeVisible());
+
+    rerender(<ChatFileDropzone {...props} isRetrying />);
+    await waitFor(() => expect(screen.getByText("Retrying uploads...")).toBeVisible());
+    expect(screen.getByText("Temporary issue, retrying automatically")).toBeVisible();
+    expect(screen.getByText("cancel")).toBeVisible();
   });
   it("shows cancellation progress instead of offering another cancellation", async () => {
     setup({

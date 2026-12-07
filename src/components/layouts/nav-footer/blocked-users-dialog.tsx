@@ -26,6 +26,7 @@ export function BlockedUsersDialog({
   const [debouncedBlockedSearch, setDebouncedBlockedSearch] = useState("");
   const [userToUnblock, setUserToUnblock] = useState<string | null>(null);
   const [hasLoadedBlockedUsers, setHasLoadedBlockedUsers] = useState(false);
+  const isUnblocking = userToUnblock !== null;
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -61,6 +62,7 @@ export function BlockedUsersDialog({
     <>
       <Dialog
         open={open}
+        dismissible={!isLoadingBlocked && !isFetchingNextBlockedPage && !isUnblocking}
         onOpenChange={(val) => {
           if (val) {
             setBlockedSearch("");

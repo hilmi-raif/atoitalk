@@ -22,6 +22,8 @@ import {
 import * as React from "react";
 
 interface ChatFooterProps {
+  onComposerFocus?: () => void;
+  onComposerBlur?: () => void;
   replyTo: Message | null;
   editMessage: EditMessage | null;
   attachmentMode: boolean;
@@ -63,6 +65,8 @@ interface ChatFooterProps {
 }
 
 const ChatFooter = ({
+  onComposerFocus,
+  onComposerBlur,
   replyTo,
   editMessage,
   attachmentMode,
@@ -98,13 +102,14 @@ const ChatFooter = ({
     uploadingFiles,
     setUploadingFiles,
     isSolvingCaptcha,
-    setIsSolvingCaptcha,
+    isRetrying,
+    batchTotal,
     isCancelling,
-    pendingUploadsRef,
     captchaRef,
     handleFilesChange,
     handleCancelUploads,
     handleCaptchaError,
+    handleCaptchaExpire,
     processNextFile,
   } = useChatUpload({ uploadMedia, setAttachments, attachments });
 
@@ -264,26 +269,14 @@ const ChatFooter = ({
       <Captcha
         ref={captchaRef}
         mode="execute"
-        onVerify={(token) => {
-          if (pendingUploadsRef.current.length > 0) {
-            processNextFile(token);
-          } else {
-            setIsSolvingCaptcha(false);
-          }
-        }}
+        onVerify={processNextFile}
         onError={() => {
           if (import.meta.env.DEV) {
             console.warn("Security check failed.");
           }
           handleCaptchaError();
         }}
-        onExpire={() => {
-          if (pendingUploadsRef.current.length > 0) {
-            captchaRef.current?.execute();
-          } else {
-            setIsSolvingCaptcha(false);
-          }
-        }}
+        onExpire={handleCaptchaExpire}
       />
 
       <FloatingChatButtons
@@ -312,7 +305,6 @@ const ChatFooter = ({
             setAttachments([]);
             if (textareaRef.current) {
               textareaRef.current.value = "";
-              textareaRef.current.focus();
             }
           }}
         />
@@ -325,6 +317,8 @@ const ChatFooter = ({
           isSending={!!isSending}
           isEditing={!!isEditing}
           isCancelling={isCancelling}
+          isRetrying={isRetrying}
+          totalUploadCount={batchTotal}
           isLoading={isLoading}
           attachments={attachments}
           editMessage={editMessage}
@@ -400,6 +394,8 @@ const ChatFooter = ({
           onNewMessageTextChange={setNewMessageText}
           onSendMessage={handleSendMessage}
           onTyping={handleTyping}
+          onComposerFocus={onComposerFocus}
+          onComposerBlur={onComposerBlur}
         />
       </div>
     </footer>

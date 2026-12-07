@@ -154,7 +154,7 @@ export function SecurityDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
+    <Dialog open={open} dismissible={!isSecuritySubmitting} onOpenChange={handleOpenChange}>
       <DialogContent
         size="default"
         className="rounded-lg"

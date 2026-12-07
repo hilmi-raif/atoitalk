@@ -40,6 +40,19 @@ describe("blocked users account dialog", () => {
     setup(false);
     expect(userService.getBlockedUsers).not.toHaveBeenCalled();
   });
+  it("does not let Back close the dialog while the blocked-user list is loading", async () => {
+    let finish!: (value: never) => void;
+    vi.mocked(userService.getBlockedUsers).mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      })
+    );
+    setup();
+    expect(await screen.findByRole("dialog", { name: "Blocked Users" })).toBeVisible();
+    fireEvent(window, new PopStateEvent("popstate"));
+    expect(screen.getByRole("dialog", { name: "Blocked Users" })).toBeVisible();
+    finish({ data: [user], meta: {} } as never);
+  });
   it("disables search for an empty initial list", async () => {
     vi.mocked(userService.getBlockedUsers).mockResolvedValue({ data: [], meta: {} } as never);
     setup();

@@ -44,7 +44,12 @@ export function ConfirmationDialog({
   showCancel = true,
 }: ConfirmationDialogProps) {
   return (
-    <Dialog open={open} onOpenChange={(val) => !isLoading && onOpenChange(val)} modal={modal}>
+    <Dialog
+      open={open}
+      dismissible={!isLoading}
+      onOpenChange={(val) => !isLoading && onOpenChange(val)}
+      modal={modal}
+    >
       <DialogContent
         size={size}
         className={className}

@@ -42,7 +42,7 @@ export function BannedUserDialog() {
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={() => {}} modal={true}>
+    <Dialog open={isOpen} dismissible={false} onOpenChange={() => {}} modal={true}>
       <DialogContent
         className="sm:w-[400px] text-center [&>button]:hidden"
         onInteractOutside={(e) => e.preventDefault()}

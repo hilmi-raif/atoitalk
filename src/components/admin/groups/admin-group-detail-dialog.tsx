@@ -30,7 +30,7 @@ export function AdminGroupDetailDialog({
   });
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} dismissible={!detailLoading} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg overflow-hidden">
         <DialogHeader>
           <DialogTitle>Group Detail</DialogTitle>

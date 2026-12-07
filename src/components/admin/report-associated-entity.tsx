@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getInitials } from "@/lib/avatar-utils";
+import { readRetryOptions } from "@/lib/retry";
 import { adminService } from "@/services/admin.service";
 import { useQuery } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
@@ -35,9 +36,8 @@ export function ReportAssociatedEntity({
     queryKey: ["admin-user-detail", id],
     queryFn: () => adminService.getUser(id),
     enabled: type === "user" && !isDeleted,
-    retry: false,
+    ...readRetryOptions,
   });
-
   const {
     data: group,
     isLoading: groupLoading,
@@ -47,7 +47,7 @@ export function ReportAssociatedEntity({
     queryKey: ["admin-group-detail", id],
     queryFn: () => adminService.getGroupDetail(id),
     enabled: type === "group" && !isDeleted,
-    retry: false,
+    ...readRetryOptions,
   });
 
   const isUserNotFound =
@@ -69,7 +69,7 @@ export function ReportAssociatedEntity({
   }
 
   if (type === "user") {
-    if (userLoading) return <Skeleton className="h-24 w-full" />;
+    if (userLoading) return <ReportAssociatedEntitySkeleton />;
 
     const isUserBanned = isBanned !== undefined ? isBanned : user?.is_banned;
 
@@ -122,7 +122,7 @@ export function ReportAssociatedEntity({
   }
 
   if (type === "group") {
-    if (groupLoading) return <Skeleton className="h-24 w-full" />;
+    if (groupLoading) return <ReportAssociatedEntitySkeleton />;
 
     return (
       <div className="border rounded-md p-4">
@@ -159,4 +159,22 @@ export function ReportAssociatedEntity({
   }
 
   return null;
+}
+
+function ReportAssociatedEntitySkeleton() {
+  return (
+    <div className="border rounded-md p-4 space-y-3">
+      <div className="flex justify-between items-center">
+        <Skeleton className="h-4 w-28" />
+        <Skeleton className="h-8 w-20" />
+      </div>
+      <div className="flex items-center gap-3">
+        <Skeleton className="h-10 w-10 rounded-full shrink-0" />
+        <div className="space-y-1.5">
+          <Skeleton className="h-4 w-32" />
+          <Skeleton className="h-3 w-24" />
+        </div>
+      </div>
+    </div>
+  );
 }

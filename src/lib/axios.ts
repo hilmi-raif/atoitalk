@@ -2,6 +2,12 @@ import { toast } from "@/lib/toast";
 import { useAuthStore } from "@/store";
 import axios from "axios";
 
+declare module "axios" {
+  interface AxiosRequestConfig {
+    suppressRateLimitToast?: boolean;
+  }
+}
+
 export const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || "http://localhost:3000",
   headers: {
@@ -98,7 +104,7 @@ api.interceptors.response.use(
       }
     }
 
-    if (status === 429) {
+    if (status === 429 && !error.config?.suppressRateLimitToast) {
       const message = data?.error || "Too many requests. Please try again later.";
       toast.error(message);
     }

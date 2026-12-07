@@ -66,7 +66,6 @@ export function ChatReplyPreview({
                     onCancelEdit();
                     if (textareaRef.current) {
                       textareaRef.current.value = "";
-                      textareaRef.current.focus();
                     }
                   }
                 }}

@@ -1,9 +1,8 @@
-import { CaptchaHandle } from "@/components/auth/captcha";
 import { useCreateGroup } from "@/hooks/mutations/use-group";
+import { useAvatarUpload } from "@/hooks/use-avatar-upload";
 import { errorLog } from "@/lib/logger";
 import { toast } from "@/lib/toast";
 import { groupDescriptionSchema, groupNameSchema } from "@/lib/validators";
-import { mediaService } from "@/services/media.service";
 import { User } from "@/types";
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -19,7 +18,7 @@ type GroupErrors = {
   description?: string;
 };
 
-export const useCreateGroupForm = (onClose: (open: boolean) => void) => {
+export const useCreateGroupForm = (onClose: (open: boolean) => void, open = true) => {
   const navigate = useNavigate();
   const { mutateAsync: createGroup } = useCreateGroup();
 
@@ -36,24 +35,10 @@ export const useCreateGroupForm = (onClose: (open: boolean) => void) => {
   const [originalFilename, setOriginalFilename] = useState<string | null>(null);
 
   const groupAvatarInputRef = useRef<HTMLInputElement>(null);
-  const captchaRef = useRef<CaptchaHandle>(null);
-  const captchaResolverRef = useRef<((token: string) => void) | null>(null);
-  const captchaRejecterRef = useRef<((error: Error) => void) | null>(null);
-
-  const solveGroupAvatarCaptcha = () =>
-    new Promise<string>((resolve, reject) => {
-      captchaResolverRef.current = resolve;
-      captchaRejecterRef.current = reject;
-      captchaRef.current?.execute();
-
-      window.setTimeout(() => {
-        if (captchaResolverRef.current === resolve) {
-          captchaResolverRef.current = null;
-          captchaRejecterRef.current = null;
-          reject(new Error("Captcha verification timed out"));
-        }
-      }, 30000);
-    });
+  const { captchaRef, handleCaptchaVerify, handleCaptchaError, uploadAvatar } = useAvatarUpload(
+    open,
+    "group_avatar"
+  );
 
   const resetGroupForm = () => {
     if (groupAvatarPreview?.startsWith("blob:")) {
@@ -169,11 +154,8 @@ export const useCreateGroupForm = (onClose: (open: boolean) => void) => {
       let avatarMediaId: string | undefined;
 
       if (groupAvatar) {
-        const captchaToken = await solveGroupAvatarCaptcha();
-        const media = await mediaService.uploadDirectMedia(groupAvatar, {
-          usage: "group_avatar",
-          captchaToken,
-        });
+        const media = await uploadAvatar(groupAvatar);
+        if (!media) return;
         avatarMediaId = media.id;
       }
 
@@ -194,19 +176,6 @@ export const useCreateGroupForm = (onClose: (open: boolean) => void) => {
     } finally {
       setIsCreatingGroup(false);
     }
-  };
-
-  const handleCaptchaVerify = (token: string) => {
-    captchaResolverRef.current?.(token);
-    captchaResolverRef.current = null;
-    captchaRejecterRef.current = null;
-  };
-
-  const handleCaptchaError = () => {
-    captchaRejecterRef.current?.(new Error("Captcha verification failed"));
-    captchaResolverRef.current = null;
-    captchaRejecterRef.current = null;
-    toast.error("Captcha verification failed", { id: "group-captcha-error" });
   };
 
   return {

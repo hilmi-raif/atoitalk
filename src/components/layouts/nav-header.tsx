@@ -52,6 +52,7 @@ export function NavHeader() {
   const {
     data: searchResults,
     isLoading: isSearching,
+    isFetching,
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
@@ -69,11 +70,12 @@ export function NavHeader() {
   }, [search]);
 
   const [creatingChatId, setCreatingChatId] = useState<string | null>(null);
+  const dialogBusy = Boolean(creatingChatId) || isSearching || isFetching || isFetchingNextPage;
   const { mutateAsync: createPrivateChat } = useCreatePrivateChat();
   const queryClient = useQueryClient();
 
   const handleSendMessage = async (user: User) => {
-    if (creatingChatId) return;
+    if (dialogBusy) return;
     setCreatingChatId(user.id);
 
     try {
@@ -125,7 +127,7 @@ export function NavHeader() {
               <span className="truncate font-medium ">AtoiTalk</span>
               <span className="truncate text-xs">Enjoy Your Talk</span>
             </div>
-            <Dialog open={open} onOpenChange={handleDialogChange}>
+            <Dialog open={open} dismissible={!dialogBusy} onOpenChange={handleDialogChange}>
               <DialogTrigger asChild>
                 <Button
                   data-tour="new-chat"
@@ -142,10 +144,10 @@ export function NavHeader() {
                 size="default"
                 className="h-[600px] flex flex-col"
                 onInteractOutside={(e) => {
-                  if (creatingChatId) e.preventDefault();
+                  if (dialogBusy) e.preventDefault();
                 }}
                 onEscapeKeyDown={(e) => {
-                  if (creatingChatId) e.preventDefault();
+                  if (dialogBusy) e.preventDefault();
                 }}
               >
                 <DialogHeader>
@@ -160,7 +162,6 @@ export function NavHeader() {
                       className="pl-8"
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
-                      autoFocus
                       disabled={!!creatingChatId}
                       maxLength={100}
                     />

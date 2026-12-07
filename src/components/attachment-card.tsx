@@ -14,7 +14,7 @@ import {
   ImageOff,
   X,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 function formatBytes(bytes: number) {
   if (bytes === 0) return "0 B";
@@ -99,12 +99,24 @@ const AttachmentCard: React.FC<FilePreviewProps> = ({
   const [isThumbLoaded, setIsThumbLoaded] = useState(false);
   const [hasRetried, setHasRetried] = useState(false);
   const [hasFailed, setHasFailed] = useState(false);
+  const imgRef = useRef<HTMLImageElement | null>(null);
+  const thumbImgRef = useRef<HTMLImageElement | null>(null);
+  const prevUrlRef = useRef(file.url);
 
-  useEffect(() => {
-    setHasRetried(false);
-    setHasFailed(false);
-    setIsLoaded(false);
-    setIsThumbLoaded(false);
+  useLayoutEffect(() => {
+    if (prevUrlRef.current !== file.url) {
+      prevUrlRef.current = file.url;
+      setHasRetried(false);
+      setHasFailed(false);
+      setIsLoaded(false);
+      setIsThumbLoaded(false);
+    }
+    if (imgRef.current?.complete && imgRef.current.naturalWidth > 0) {
+      setIsLoaded(true);
+    }
+    if (thumbImgRef.current?.complete && thumbImgRef.current.naturalWidth > 0) {
+      setIsThumbLoaded(true);
+    }
   }, [file.url]);
 
   const lastDotIndex = file?.original_name.lastIndexOf(".") ?? -1;
@@ -146,6 +158,7 @@ const AttachmentCard: React.FC<FilePreviewProps> = ({
           </div>
         ) : (
           <img
+            ref={imgRef}
             key={file.url}
             src={file.url}
             alt={file.original_name}
@@ -184,6 +197,7 @@ const AttachmentCard: React.FC<FilePreviewProps> = ({
               <ImageOff className="size-5 text-muted-foreground" />
             ) : (
               <img
+                ref={thumbImgRef}
                 src={file.url}
                 alt={file.original_name}
                 loading="lazy"

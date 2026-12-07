@@ -91,7 +91,6 @@ export const FindGroupTab = ({
             className="pl-8"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            autoFocus={activeTab === "find"}
             maxLength={100}
           />
         </div>

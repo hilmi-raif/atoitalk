@@ -133,6 +133,18 @@ describe("group mutation cache consistency", () => {
     expect(context.client.getQueryData(["chat", group.id])).toEqual(group);
   });
 
+  it("does not replay a group avatar change after a lost response", async () => {
+    context.client.setDefaultOptions({ mutations: { retry: 1, retryDelay: 0 } });
+    vi.mocked(chatService.updateGroup).mockRejectedValue(new Error("Connection lost"));
+    const { result } = renderHook(useUpdateGroup, context);
+    await act(async () => {
+      await expect(
+        result.current.mutateAsync({ groupId: group.id, data: { avatar_media_id: "media-1" } })
+      ).rejects.toThrow("Connection lost");
+    });
+    expect(chatService.updateGroup).toHaveBeenCalledOnce();
+  });
+
   it.each(["add", "kick"] as const)(
     "handles an unknown member count without going negative (%s)",
     async (operation) => {

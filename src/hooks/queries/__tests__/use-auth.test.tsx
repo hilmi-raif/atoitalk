@@ -165,7 +165,7 @@ describe("authentication mutations", () => {
     expect(authService.changePassword).toHaveBeenCalledTimes(1);
   });
 
-  it("retries a transient password-change failure twice then surfaces the error", async () => {
+  it("does not replay a password change when the response is lost", async () => {
     vi.useFakeTimers();
     vi.mocked(authService.changePassword).mockRejectedValue(new Error("Offline"));
     const { result } = renderHook(useChangePassword, context);
@@ -176,7 +176,7 @@ describe("authentication mutations", () => {
       await vi.advanceTimersByTimeAsync(4000);
       expect(await mutation).toBe("Offline");
     });
-    expect(authService.changePassword).toHaveBeenCalledTimes(3);
+    expect(authService.changePassword).toHaveBeenCalledOnce();
   });
 
   it("forwards password reset verification without creating a session", async () => {

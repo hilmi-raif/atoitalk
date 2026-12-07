@@ -17,7 +17,7 @@ import { toast } from "@/lib/toast";
 import { adminService } from "@/services/admin.service";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Loader2, RotateCcw } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 export default function AdminGroups() {
   const queryClient = useQueryClient();
@@ -41,6 +41,7 @@ export default function AdminGroups() {
   const [detailChatId, setDetailChatId] = useState<string | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const [isLoadingDetail, setIsLoadingDetail] = useState(false);
+  const detailRequest = useRef(0);
 
   const [resetDialogOpen, setResetDialogOpen] = useState(false);
   const [resetGroupId, setResetGroupId] = useState<string | null>(null);
@@ -55,6 +56,7 @@ export default function AdminGroups() {
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
 
   const handleViewDetail = async (chatId: string) => {
+    const request = ++detailRequest.current;
     setIsLoadingDetail(true);
     try {
       await Promise.all([
@@ -73,13 +75,15 @@ export default function AdminGroups() {
         }),
       ]);
 
+      if (request !== detailRequest.current) return;
       setDetailChatId(chatId);
       setDetailOpen(true);
     } catch (error) {
+      if (request !== detailRequest.current) return;
       toast.error("Failed to load group details");
       errorLog(error);
     } finally {
-      setIsLoadingDetail(false);
+      if (request === detailRequest.current) setIsLoadingDetail(false);
     }
   };
 

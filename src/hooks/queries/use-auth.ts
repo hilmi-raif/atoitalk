@@ -68,6 +68,7 @@ export function useChangeEmail() {
 
   return useMutation<void, AxiosError<ApiError, unknown>, ChangeEmailRequest>({
     mutationFn: (data) => authService.changeEmail(data),
+    retry: false,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["user", "current"] });
     },
@@ -77,18 +78,14 @@ export function useChangeEmail() {
 export function useChangePassword() {
   return useMutation<void, AxiosError<ApiError, unknown>, ChangePasswordRequest>({
     mutationFn: (data) => authService.changePassword(data),
-    retry: (failureCount, error) => {
-      if (error.response?.status === 400) {
-        return false;
-      }
-      return failureCount < 2;
-    },
+    retry: false,
   });
 }
 
 export function useDeleteAccount() {
   return useMutation<void, AxiosError<ApiError, unknown>, DeleteAccountRequest>({
     mutationFn: (data) => authService.deleteAccount(data),
+    retry: false,
   });
 }
 

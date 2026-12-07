@@ -178,6 +178,7 @@ export function ChangeEmailDialog({
   return (
     <Dialog
       open={open}
+      dismissible={!isEmailSubmitting && !isSendingOTP}
       onOpenChange={(val) => {
         if (!isEmailSubmitting && !isSendingOTP) {
           onOpenChange(val);

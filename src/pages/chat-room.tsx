@@ -5,10 +5,22 @@ import { SystemMessageBadge } from "@/components/chat/system-message";
 import { DeleteMessageDialog } from "@/components/modals/delete-message-dialog.tsx";
 import { SidebarInset } from "@/components/ui/sidebar.tsx";
 import { useChatRoom } from "@/hooks/chat-room/use-chat-room";
-import { RefObject } from "react";
+import { CHAT_LAYOUT_BREAKPOINT, useIsMobile } from "@/hooks/use-mobile";
+import { useVisualViewportHeight } from "@/hooks/use-visual-viewport-height";
+import { RefObject, useState } from "react";
 import { VListHandle } from "virtua";
 
 const ChatRoom = () => {
+  const isMobile = useIsMobile(CHAT_LAYOUT_BREAKPOINT);
+  const visualViewportHeight = useVisualViewportHeight();
+  const [isComposerFocused, setIsComposerFocused] = useState(false);
+  const keyboardViewportHeight =
+    isMobile &&
+    isComposerFocused &&
+    visualViewportHeight &&
+    window.innerHeight - visualViewportHeight > 120
+      ? visualViewportHeight
+      : undefined;
   const {
     chat,
     partnerId,
@@ -91,7 +103,10 @@ const ChatRoom = () => {
   } = useChatRoom();
 
   return (
-    <SidebarInset className="flex flex-col h-[100dvh] lg:h-full min-h-0 min-w-0 relative overflow-hidden bg-sidebar">
+    <SidebarInset
+      className="flex flex-col h-[100dvh] lg:h-full min-h-0 min-w-0 relative overflow-hidden bg-sidebar"
+      style={keyboardViewportHeight ? { height: `${keyboardViewportHeight}px` } : undefined}
+    >
       <ChatRoomHeader
         chat={chat || null}
         partnerId={partnerId || null}
@@ -157,6 +172,8 @@ const ChatRoom = () => {
 
       <ChatFooter
         onSendMessage={handleSendMessage}
+        onComposerFocus={() => setIsComposerFocused(true)}
+        onComposerBlur={() => setIsComposerFocused(false)}
         onEditMessage={(params) =>
           handleEditMessage(params.data.content || "", params.optimisticAttachments || [])
         }

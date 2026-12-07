@@ -2,6 +2,7 @@ import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
 import { CheckIcon, ChevronRightIcon, CircleIcon } from "lucide-react";
 import * as React from "react";
 
+import { useOverlayState } from "@/hooks/use-overlay-history";
 import { cn } from "@/lib/utils";
 import { ExitContent } from "./exit-content";
 
@@ -13,18 +14,14 @@ function DropdownMenu({
   onOpenChange,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Root>) {
-  const [internalOpen, setInternalOpen] = React.useState(defaultOpen);
-  const visible = open ?? internalOpen;
+  const [visible, changeOpen] = useOverlayState({ open, defaultOpen, onOpenChange });
   return (
     <MenuOpenContext.Provider value={visible}>
       <DropdownMenuPrimitive.Root
         data-slot="dropdown-menu"
         {...props}
         open={visible}
-        onOpenChange={(next) => {
-          setInternalOpen(next);
-          onOpenChange?.(next);
-        }}
+        onOpenChange={changeOpen}
       />
     </MenuOpenContext.Provider>
   );
@@ -203,18 +200,19 @@ function DropdownMenuSub({
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Sub>) {
   const parentOpen = React.useContext(MenuOpenContext);
-  const [internalOpen, setInternalOpen] = React.useState(defaultOpen);
-  const visible = open ?? internalOpen;
+  const [visible, changeOpen] = useOverlayState({
+    open,
+    defaultOpen,
+    onOpenChange,
+    active: parentOpen,
+  });
   return (
     <MenuOpenContext.Provider value={parentOpen && visible}>
       <DropdownMenuPrimitive.Sub
         data-slot="dropdown-menu-sub"
         {...props}
         open={visible}
-        onOpenChange={(next) => {
-          setInternalOpen(next);
-          onOpenChange?.(next);
-        }}
+        onOpenChange={changeOpen}
       />
     </MenuOpenContext.Provider>
   );
