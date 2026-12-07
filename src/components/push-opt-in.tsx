@@ -60,6 +60,7 @@ export function PushOptIn() {
   return (
     <Dialog
       open
+      dismissible={!busy}
       onOpenChange={(open) => {
         if (!open && !busy) dismiss(false);
       }}

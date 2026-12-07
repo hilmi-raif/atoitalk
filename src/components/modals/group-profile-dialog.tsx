@@ -61,10 +61,11 @@ export function GroupProfileDialog({
 
   useEffect(() => {
     if (isOpen) {
-      setIsAvatarLoaded(false);
       setActiveTab("overview");
       setMemberSearch("");
       setIsEditGroupOpen(false);
+    } else {
+      setIsAvatarLoaded(false);
     }
   }, [isOpen, chat.id]);
 
@@ -101,7 +102,11 @@ export function GroupProfileDialog({
 
   return (
     <>
-      <Dialog open={isOpen} onOpenChange={(val) => !isLeaving && onClose(val)}>
+      <Dialog
+        open={isOpen}
+        dismissible={!isLeaving}
+        onOpenChange={(val) => !isLeaving && onClose(val)}
+      >
         <DialogContent
           size="default"
           className="max-h-[85vh] flex flex-col"

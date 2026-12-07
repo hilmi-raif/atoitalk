@@ -101,6 +101,18 @@ describe("user queries and profile cache", () => {
     expect(context.client.getQueryData(["user", "current"])).toEqual(user);
   });
 
+  it("does not replay a profile avatar change after a lost response", async () => {
+    context.client.setDefaultOptions({ mutations: { retry: 1, retryDelay: 0 } });
+    vi.mocked(userService.updateProfile).mockRejectedValue(new Error("Connection lost"));
+    const { result } = renderHook(useUpdateProfile, context);
+    await act(async () => {
+      await expect(result.current.mutateAsync({ avatar_media_id: "media-1" })).rejects.toThrow(
+        "Connection lost"
+      );
+    });
+    expect(userService.updateProfile).toHaveBeenCalledOnce();
+  });
+
   it("pages user search with the exclusion and chat lookup parameters", async () => {
     const second = { ...user, id: "u2", username: "second" };
     vi.mocked(userService.searchUsers)

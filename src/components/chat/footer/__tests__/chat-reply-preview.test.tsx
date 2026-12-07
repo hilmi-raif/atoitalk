@@ -59,7 +59,7 @@ describe("ChatReplyPreview", () => {
     renderComponent({ editMessage: { ...editMessage, content: "" } });
     expect(screen.getByText("File")).toBeInTheDocument();
   });
-  it("clears and focuses a mounted composer when cancelling an edit", () => {
+  it("clears a mounted composer without focusing it when cancelling an edit", () => {
     const props = createProps();
     render(
       <>
@@ -69,7 +69,7 @@ describe("ChatReplyPreview", () => {
     );
     fireEvent.click(screen.getByRole("button", { hidden: true }));
     expect(props.textareaRef.current).toHaveValue("");
-    expect(props.textareaRef.current).toHaveFocus();
+    expect(props.textareaRef.current).not.toHaveFocus();
     expect(props.onCancelEdit).toHaveBeenCalledOnce();
   });
   it("allows cancelling edit mode when no submit is pending", () => {

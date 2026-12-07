@@ -60,4 +60,18 @@ describe("media upload mutation", () => {
       expect(errorLog).toHaveBeenCalledWith("Upload failed in mutation:", failure);
     else expect(errorLog).not.toHaveBeenCalled();
   });
+  it("never retries media upload inside React Query so a single-use CAPTCHA token is not replayed", async () => {
+    vi.mocked(mediaService.uploadDirectMedia).mockRejectedValue(new Error("Temporary 503"));
+    const { result } = renderHook(() => useUploadMedia(), context);
+    await act(async () => {
+      await expect(
+        result.current.mutateAsync({
+          file: new File(["a"], "a.png"),
+          usage: "message_attachment",
+          captchaToken: "one-time-token",
+        })
+      ).rejects.toThrow("Temporary 503");
+    });
+    expect(mediaService.uploadDirectMedia).toHaveBeenCalledTimes(1);
+  });
 });

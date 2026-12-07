@@ -15,7 +15,7 @@ export function PublicGroupSearchDialog({ isOpen, onClose }: PublicGroupSearchDi
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
 
-  const form = useCreateGroupForm(onClose);
+  const form = useCreateGroupForm(onClose, isOpen);
   const { isCreatingGroup, resetGroupForm } = form;
 
   useEffect(() => {
@@ -30,7 +30,7 @@ export function PublicGroupSearchDialog({ isOpen, onClose }: PublicGroupSearchDi
   const isGroupFormBusy = isCreatingGroup;
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose} modal={true}>
+    <Dialog open={isOpen} dismissible={!isGroupFormBusy} onOpenChange={onClose} modal={true}>
       <DialogContent
         size="default"
         className={`h-[600px] flex flex-col overflow-hidden ${

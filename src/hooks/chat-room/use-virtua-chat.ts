@@ -20,6 +20,7 @@ interface UseVirtuaChatProps {
   fetchNextPage: () => void;
   fetchPreviousPage: () => void;
   currentChatId: string | null;
+  isLoadingHistory?: boolean;
   isJumping?: boolean;
   jumpTargetId?: string | null;
   jumpTimestamp?: number | null;
@@ -38,6 +39,7 @@ export const useVirtuaChat = ({
   fetchNextPage,
   fetchPreviousPage,
   currentChatId,
+  isLoadingHistory = false,
   isJumping = false,
   jumpTargetId,
   jumpTimestamp,
@@ -242,6 +244,18 @@ export const useVirtuaChat = ({
     });
   }, [items.length, hasPreviousPage]);
 
+  const stopFollowingLatest = useCallback(() => {
+    wasAtBottomRef.current = false;
+    bottomLockUntilRef.current = 0;
+    bottomAlignGenerationRef.current += 1;
+    bottomFollowTimeoutsRef.current.forEach((timerId) => window.clearTimeout(timerId));
+    bottomFollowTimeoutsRef.current = [];
+  }, []);
+
+  useEffect(() => {
+    if (isJumping) stopFollowingLatest();
+  }, [isJumping, stopFollowingLatest]);
+
   useEffect(() => {
     const ref = virtualizerRef.current;
     if (!ref) return;
@@ -249,21 +263,14 @@ export const useVirtuaChat = ({
     const wasFollowingLatest = wasAtBottomRef.current;
 
     requestAnimationFrame(() => {
-      const atBottom = syncBottomState(ref.scrollOffset);
-      const shouldFollowLatest = wasFollowingLatest || (atBottom && !hasPreviousPage);
+      syncBottomState(ref.scrollOffset);
+      const shouldFollowLatest = wasFollowingLatest;
 
       if (shouldFollowLatest && !isFetchingNextPage && items.length > 0 && !isJumping) {
         scrollToBottom();
       }
     });
-  }, [
-    items.length,
-    isFetchingNextPage,
-    scrollToBottom,
-    isJumping,
-    hasPreviousPage,
-    syncBottomState,
-  ]);
+  }, [items.length, isFetchingNextPage, scrollToBottom, isJumping, syncBottomState]);
 
   const handleScroll = useCallback(
     (offset: number) => {
@@ -332,9 +339,9 @@ export const useVirtuaChat = ({
   useEffect(() => {
     if (items.length === 0 && currentChatId) {
       initialScrollDone.current = null;
-      setIsReadyToDisplay(false);
+      setIsReadyToDisplay(!isLoadingHistory);
     }
-  }, [items.length, currentChatId]);
+  }, [items.length, currentChatId, isLoadingHistory]);
 
   const prevIsJumpingRef = useRef(isJumping);
 
@@ -347,6 +354,7 @@ export const useVirtuaChat = ({
       blockTopAutoFetchUntilRearmedRef.current = true;
       const ref = virtualizerRef.current;
       topThresholdArmedRef.current = !!ref && ref.scrollOffset > 200;
+      setIsReadyToDisplay(true);
     }
 
     prevIsJumpingRef.current = isJumping;
@@ -439,6 +447,7 @@ export const useVirtuaChat = ({
       });
 
       if (index !== -1 && virtualizerRef.current) {
+        stopFollowingLatest();
         virtualizerRef.current.scrollToIndex(index, { align: "center" });
         lastSuccessfulJump.current = { id: jumpTargetId, timestamp: jumpTimestamp || 0 };
         setInternalHighlightedId(jumpTargetId);
@@ -495,6 +504,7 @@ export const useVirtuaChat = ({
       });
 
       if (index !== -1) {
+        stopFollowingLatest();
         virtualizerRef.current.scrollToIndex(index, { align: "center" });
         setInternalHighlightedId(messageId);
         if (timeoutRef.current) clearTimeout(timeoutRef.current);
@@ -505,5 +515,6 @@ export const useVirtuaChat = ({
       }
       return false;
     },
+    stopFollowingLatest,
   };
 };

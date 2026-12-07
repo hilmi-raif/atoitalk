@@ -42,12 +42,23 @@ describe("group invite links", () => {
     const { container } = setup({ inviteCode });
     expect(container).toBeEmptyDOMElement();
   });
-  it("copies the absolute invite URL without offering reset to ordinary members", () => {
+  it("copies the absolute invite URL without offering reset to ordinary members", async () => {
     setup({ isAdminOrOwner: false });
     fireEvent.click(screen.getByTitle("Copy Link"));
     expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/invite/original`);
-    expect(toast.success).toHaveBeenCalledWith("Link copied to clipboard");
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Link copied to clipboard"));
+    expect(screen.getByTitle("Copy Link").querySelector(".lucide-copy-check")).toBeInTheDocument();
+    expect(screen.getByTitle("Copy Link")).toBeDisabled();
+    fireEvent.click(screen.getByTitle("Copy Link"));
+    expect(writeText).toHaveBeenCalledTimes(1);
     expect(screen.queryByTitle("Reset Link")).not.toBeInTheDocument();
+  });
+  it("does not announce a successful copy when clipboard access fails", async () => {
+    writeText.mockRejectedValueOnce(new Error("permission denied"));
+    setup();
+    fireEvent.click(screen.getByTitle("Copy Link"));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Failed to copy link"));
+    expect(toast.success).not.toHaveBeenCalled();
   });
   it.each([true, false])(
     "only displays the expiration date for private groups (public=%s)",

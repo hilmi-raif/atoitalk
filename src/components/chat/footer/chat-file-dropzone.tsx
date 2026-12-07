@@ -14,6 +14,8 @@ interface ChatFileDropzoneProps {
   isSending: boolean;
   isEditing: boolean;
   isCancelling: boolean;
+  isRetrying?: boolean;
+  totalUploadCount?: number;
   isLoading?: boolean;
   attachments: Media[];
   editMessage: EditMessage | null;
@@ -32,6 +34,8 @@ export function ChatFileDropzone({
   isSending,
   isEditing,
   isCancelling,
+  isRetrying = false,
+  totalUploadCount,
   isLoading,
   attachments,
   editMessage,
@@ -94,9 +98,22 @@ export function ChatFileDropzone({
                   </>
                 ) : isGlobalUploading && uploadingFiles.length > 0 ? (
                   <>
-                    <p className="font-medium text-sm">Uploading your file....</p>
+                    <p className="font-medium text-sm">
+                      {isRetrying
+                        ? uploadingFiles.length > 1
+                          ? "Retrying uploads..."
+                          : "Retrying upload..."
+                        : totalUploadCount && totalUploadCount > 1
+                          ? `Uploading file ${Math.max(1, totalUploadCount - uploadingFiles.length + 1)} of ${totalUploadCount}`
+                          : uploadingFiles.length > 1
+                            ? `Uploading ${uploadingFiles.length} files`
+                            : "Uploading your file"}
+                    </p>
                     <p className="text-muted-foreground text-xs">
-                      Please wait a moment <span className="text-foreground">or</span>{" "}
+                      {isRetrying
+                        ? "Temporary issue, retrying automatically"
+                        : "Please wait a moment"}{" "}
+                      <span className="text-foreground">or</span>{" "}
                       <span
                         className="text-red-500 cursor-pointer hover:text-red-400 transition-colors font-medium pointer-events-auto"
                         onClick={(e) => {

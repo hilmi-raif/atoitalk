@@ -1,10 +1,29 @@
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 import * as React from "react";
 
+import { useOverlayState } from "@/hooks/use-overlay-history";
 import { cn } from "@/lib/utils";
+import { ExitContent } from "./exit-content";
 
-function Popover({ ...props }: React.ComponentProps<typeof PopoverPrimitive.Root>) {
-  return <PopoverPrimitive.Root data-slot="popover" {...props} />;
+const PopoverOpenContext = React.createContext(true);
+
+function Popover({
+  open,
+  defaultOpen = false,
+  onOpenChange,
+  ...props
+}: React.ComponentProps<typeof PopoverPrimitive.Root>) {
+  const [visible, changeOpen] = useOverlayState({ open, defaultOpen, onOpenChange });
+  return (
+    <PopoverOpenContext.Provider value={visible}>
+      <PopoverPrimitive.Root
+        data-slot="popover"
+        {...props}
+        open={visible}
+        onOpenChange={changeOpen}
+      />
+    </PopoverOpenContext.Provider>
+  );
 }
 
 function PopoverTrigger({ ...props }: React.ComponentProps<typeof PopoverPrimitive.Trigger>) {
@@ -15,11 +34,15 @@ function PopoverContent({
   className,
   align = "center",
   sideOffset = 4,
+  children,
+  forceMount,
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Content>) {
+  const open = React.useContext(PopoverOpenContext);
   return (
-    <PopoverPrimitive.Portal>
+    <PopoverPrimitive.Portal forceMount={forceMount}>
       <PopoverPrimitive.Content
+        forceMount={forceMount}
         data-slot="popover-content"
         align={align}
         sideOffset={sideOffset}
@@ -28,7 +51,13 @@ function PopoverContent({
           className
         )}
         {...props}
-      />
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          (event.target as HTMLElement).focus({ preventScroll: true });
+        }}
+      >
+        <ExitContent open={open}>{children}</ExitContent>
+      </PopoverPrimitive.Content>
     </PopoverPrimitive.Portal>
   );
 }

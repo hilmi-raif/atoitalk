@@ -28,6 +28,8 @@ interface ChatInputAreaProps {
   onNewMessageTextChange: (text: string) => void;
   onSendMessage: () => void;
   onTyping: () => void;
+  onComposerFocus?: () => void;
+  onComposerBlur?: () => void;
 }
 
 export function ChatInputArea({
@@ -46,6 +48,8 @@ export function ChatInputArea({
   onNewMessageTextChange,
   onSendMessage,
   onTyping,
+  onComposerFocus,
+  onComposerBlur,
 }: ChatInputAreaProps) {
   const isMobile = useIsMobile();
   const disabled = isGlobalUploading || isSending || isEditing || isLoading;
@@ -58,6 +62,7 @@ export function ChatInputArea({
           variant="ghost"
           disabled={disabled}
           className={`size-9 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted ${attachmentMode ? "bg-muted text-foreground" : ""}`}
+          onPointerDown={(e) => e.preventDefault()}
           onClick={() => onAttachmentModeChange(!attachmentMode)}
         >
           {attachmentMode ? <Shredder className="size-5" /> : <FileIcon className="size-5" />}
@@ -70,6 +75,7 @@ export function ChatInputArea({
               variant="ghost"
               disabled={disabled}
               className={`size-9 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted ${isEmojiOpen ? "bg-muted text-foreground" : ""}`}
+              onPointerDown={(e) => e.preventDefault()}
             >
               <Smile className="size-5" />
             </Button>
@@ -98,6 +104,8 @@ export function ChatInputArea({
 
       <Textarea
         ref={textareaRef}
+        onFocus={onComposerFocus}
+        onBlur={onComposerBlur}
         value={newMessageText}
         onChange={(e) => {
           onNewMessageTextChange(e.target.value);
@@ -123,6 +131,7 @@ export function ChatInputArea({
         disabled={disabled || !canSubmitMessage}
         className="size-9 rounded-full shrink-0"
         aria-label={isSending ? "Sending message" : "Send message"}
+        onPointerDown={(e) => e.preventDefault()}
         onClick={onSendMessage}
       >
         {isSending ? <Spinner className="size-4" /> : <SendHorizonal className="size-5" />}

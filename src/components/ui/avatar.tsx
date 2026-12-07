@@ -19,55 +19,49 @@ function Avatar({ className, ...props }: React.ComponentProps<typeof AvatarPrimi
   );
 }
 
-interface AvatarImageProps extends React.ComponentProps<typeof AvatarPrimitive.Image> {
-  skeletonVariant?: "default" | "revert";
+type AvatarImageStatus = "idle" | "loading" | "loaded" | "error";
+
+function AvatarImage({ ...props }: React.ComponentProps<typeof AvatarPrimitive.Image>) {
+  const srcKey = typeof props.src === "string" ? props.src : "";
+  return <AvatarImageInner key={srcKey} {...props} />;
 }
 
-function AvatarImage({
+function AvatarImageInner({
   className,
-  skeletonVariant = "default",
   onLoad,
   onLoadingStatusChange,
   ...props
-}: AvatarImageProps) {
-  const [isLoaded, setIsLoaded] = React.useState(false);
-  const [hasError, setHasError] = React.useState(false);
+}: React.ComponentProps<typeof AvatarPrimitive.Image>) {
+  const [status, setStatus] = React.useState<AvatarImageStatus>(props.src ? "loading" : "error");
 
   const handleLoad = React.useCallback(
     (e: React.SyntheticEvent<HTMLImageElement>) => {
-      setIsLoaded(true);
+      setStatus("loaded");
       onLoad?.(e);
     },
     [onLoad]
   );
 
   const handleLoadingStatusChange = React.useCallback(
-    (status: "idle" | "loading" | "loaded" | "error") => {
-      if (status === "error") {
-        setHasError(true);
-      }
-      onLoadingStatusChange?.(status);
+    (nextStatus: AvatarImageStatus) => {
+      setStatus(nextStatus);
+      onLoadingStatusChange?.(nextStatus);
     },
     [onLoadingStatusChange]
   );
 
-  React.useEffect(() => {
-    setIsLoaded(false);
-    setHasError(false);
-  }, [props.src]);
-
-  const showSkeleton = !isLoaded && !hasError && props.src;
+  const showSkeleton = status === "loading" && Boolean(props.src);
 
   return (
     <>
       {showSkeleton && (
         <div className="absolute inset-0 z-10 bg-muted rounded-full overflow-hidden">
-          <Skeleton variant={skeletonVariant} className="size-full rounded-full" />
+          <Skeleton className="size-full rounded-full" />
         </div>
       )}
       <AvatarPrimitive.Image
         data-slot="avatar-image"
-        className={cn("aspect-square size-full", !isLoaded && "opacity-0", className)}
+        className={cn("aspect-square size-full", status !== "loaded" && "opacity-0", className)}
         onLoad={handleLoad}
         onLoadingStatusChange={handleLoadingStatusChange}
         {...props}

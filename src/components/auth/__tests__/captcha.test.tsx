@@ -3,19 +3,20 @@ import { act, render } from "@testing-library/react";
 import { createRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockExecute, mockGetResponse, mockReset, mockSetCaptchaToken, mockTurnstileProps } =
+const { mockExecute, mockGetResponse, mockReset, mockSetCaptchaToken, mockTurnstileProps, auth } =
   vi.hoisted(() => ({
     mockExecute: vi.fn(),
     mockGetResponse: vi.fn(() => "captcha-response"),
     mockReset: vi.fn(),
     mockSetCaptchaToken: vi.fn(),
     mockTurnstileProps: [] as any[],
+    auth: { captchaToken: null as string | null },
   }));
 
 vi.mock("@/store", () => ({
   useAuthStore: (selector: any) =>
     selector({
-      captchaToken: null,
+      captchaToken: auth.captchaToken,
       setCaptchaToken: mockSetCaptchaToken,
     }),
 }));
@@ -44,6 +45,7 @@ describe("Captcha", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockTurnstileProps.length = 0;
+    auth.captchaToken = null;
   });
   it("does not mount turnstile when disabled and releases auto mode once", () => {
     vi.stubEnv("VITE_CAPTCHA_ENABLED", "false");
@@ -189,6 +191,29 @@ describe("Captcha", () => {
     });
 
     expect(mockExecute).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not share tokens between manual upload challenges and auth forms", () => {
+    auth.captchaToken = "auth-token";
+    const ref = createRef<CaptchaHandle>();
+    const onVerify = vi.fn();
+    render(<Captcha ref={ref} mode="execute" onVerify={onVerify} />);
+    expect(onVerify).not.toHaveBeenCalled();
+
+    act(() => mockTurnstileProps[0].onWidgetLoad());
+    act(() => ref.current?.execute());
+    act(() => mockTurnstileProps[0].onSuccess("upload-token"));
+    expect(onVerify).toHaveBeenCalledExactlyOnceWith("upload-token");
+    expect(mockSetCaptchaToken).not.toHaveBeenCalled();
+  });
+
+  it("drops a queued manual challenge when reset before widget load", () => {
+    const ref = createRef<CaptchaHandle>();
+    render(<Captcha ref={ref} mode="execute" onVerify={vi.fn()} />);
+    act(() => ref.current?.execute());
+    act(() => ref.current?.reset());
+    act(() => mockTurnstileProps[0].onWidgetLoad());
+    expect(mockExecute).not.toHaveBeenCalled();
   });
 
   it("resets execute mode before each manual execute after the widget has loaded", () => {

@@ -4,10 +4,25 @@ import * as SheetPrimitive from "@radix-ui/react-dialog";
 import { XIcon } from "lucide-react";
 import * as React from "react";
 
+import { useOverlayState } from "@/hooks/use-overlay-history";
 import { cn } from "@/lib/utils";
+import { ExitContent } from "./exit-content";
 
-function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
-  return <SheetPrimitive.Root data-slot="sheet" {...props} />;
+const SheetOpenContext = React.createContext(true);
+
+function Sheet({
+  open,
+  defaultOpen = false,
+  onOpenChange,
+  dismissible = true,
+  ...props
+}: React.ComponentProps<typeof SheetPrimitive.Root> & { dismissible?: boolean }) {
+  const [visible, changeOpen] = useOverlayState({ open, defaultOpen, onOpenChange, dismissible });
+  return (
+    <SheetOpenContext.Provider value={visible}>
+      <SheetPrimitive.Root data-slot="sheet" {...props} open={visible} onOpenChange={changeOpen} />
+    </SheetOpenContext.Provider>
+  );
 }
 
 function SheetTrigger({ ...props }: React.ComponentProps<typeof SheetPrimitive.Trigger>) {
@@ -43,14 +58,17 @@ function SheetContent({
   children,
   side = "right",
   onInteractOutside,
+  forceMount,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
   side?: "top" | "right" | "bottom" | "left";
 }) {
+  const open = React.useContext(SheetOpenContext);
   return (
-    <SheetPortal>
+    <SheetPortal forceMount={forceMount}>
       <SheetOverlay />
       <SheetPrimitive.Content
+        forceMount={forceMount}
         data-slot="sheet-content"
         className={cn(
           "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out fixed z-50 flex flex-col gap-4 shadow-lg ",
@@ -65,6 +83,10 @@ function SheetContent({
           className
         )}
         {...props}
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          (event.target as HTMLElement).focus({ preventScroll: true });
+        }}
         onInteractOutside={(e) => {
           if ((e.target as Element)?.closest?.(".toaster")) {
             e.preventDefault();
@@ -73,7 +95,7 @@ function SheetContent({
           onInteractOutside?.(e);
         }}
       >
-        {children}
+        <ExitContent open={open}>{children}</ExitContent>
         <SheetPrimitive.Close className="ring-offset-background focus:ring-ring data-[state=open]:bg-secondary absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none">
           <XIcon className="size-4" />
           <span className="sr-only">Close</span>

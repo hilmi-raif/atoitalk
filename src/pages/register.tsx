@@ -144,7 +144,6 @@ export default function Register() {
       },
       {
         onSuccess: (response) => {
-          toast.success("Account created successfully");
           useUIStore.getState().setGlobalLoading(true, "Logging In");
           setTimeout(() => {
             useAuthStore.getState().setCredentials(response.token, response.user);

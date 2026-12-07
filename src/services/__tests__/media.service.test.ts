@@ -67,7 +67,7 @@ describe("mediaService", () => {
         mime_type: "text/plain",
         captcha_token: "captcha-token",
       },
-      { signal: undefined }
+      { signal: undefined, suppressRateLimitToast: true }
     );
     expect(fetch).toHaveBeenCalledWith("https://storage.example.com/upload", {
       method: "PUT",
@@ -77,6 +77,7 @@ describe("mediaService", () => {
     });
     expect(mockApi.post).toHaveBeenNthCalledWith(2, "/api/media/media-1/complete", undefined, {
       signal: undefined,
+      suppressRateLimitToast: true,
     });
     expect(result).toEqual(completedMedia);
   });
@@ -149,7 +150,88 @@ describe("mediaService", () => {
       expect.objectContaining({
         mime_type: "application/octet-stream",
       }),
-      { signal: undefined }
+      { signal: undefined, suppressRateLimitToast: true }
     );
   });
+
+  it("retries transient storage PUT and /complete failures without re-requesting /api/media/upload", async () => {
+    vi.useFakeTimers();
+    try {
+      const file = new File(["img"], "photo.png", { type: "image/png" });
+      const completedMedia = { id: "media-1", original_name: "photo.png" };
+
+      mockApi.post
+        .mockResolvedValueOnce({
+          data: {
+            data: {
+              media: { id: "media-1" },
+              upload_url: "https://storage.example.com/upload",
+              upload_method: "PUT",
+              upload_headers: {},
+              expires_at: "2026-06-28T00:00:00Z",
+            },
+          },
+        })
+        .mockRejectedValueOnce({ response: { status: 502 } })
+        .mockResolvedValueOnce({ data: { data: completedMedia } });
+
+      vi.mocked(fetch)
+        .mockResolvedValueOnce({
+          ok: false,
+          status: 503,
+          statusText: "Service Unavailable",
+        } as Response)
+        .mockResolvedValueOnce({ ok: true } as Response);
+
+      const uploadPromise = mediaService.uploadDirectMedia(file, {
+        usage: "message_attachment",
+        captchaToken: "captcha-token",
+      });
+
+      await vi.runAllTimersAsync();
+      await expect(uploadPromise).resolves.toEqual(completedMedia);
+
+      expect(fetch).toHaveBeenCalledTimes(2);
+      expect(mockApi.post).toHaveBeenCalledTimes(3);
+      expect(mockApi.post).toHaveBeenNthCalledWith(1, "/api/media/upload", expect.anything(), {
+        signal: undefined,
+        suppressRateLimitToast: true,
+      });
+      expect(mockApi.post).toHaveBeenNthCalledWith(2, "/api/media/media-1/complete", undefined, {
+        signal: undefined,
+        suppressRateLimitToast: true,
+      });
+      expect(mockApi.post).toHaveBeenNthCalledWith(3, "/api/media/media-1/complete", undefined, {
+        signal: undefined,
+        suppressRateLimitToast: true,
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it.each([
+    [400, "Invalid CAPTCHA token", true],
+    [400, "Invalid MIME type", false],
+    [403, "Forbidden", false],
+    [429, "Slow down", true],
+  ])(
+    "signals if initiation error %s (%s) can use a fresh challenge",
+    async (status, message, retry) => {
+      const error = { response: { status, data: { error: message } } };
+      mockApi.post.mockRejectedValueOnce(error);
+      const pending = mediaService.uploadDirectMedia(new File(["img"], "a.png"), {
+        usage: "group_avatar",
+        captchaToken: "consumed-token",
+      });
+      if (retry)
+        await expect(pending).rejects.toMatchObject({
+          name: "RetryableUploadStartError",
+          cause: error,
+        });
+      else await expect(pending).rejects.toBe(error);
+      expect(mockApi.post).toHaveBeenCalledOnce();
+      expect(fetch).not.toHaveBeenCalled();
+    }
+  );
 });

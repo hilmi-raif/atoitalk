@@ -46,6 +46,7 @@ export function MobileChatActions() {
   const {
     data: searchResults,
     isLoading: isSearching,
+    isFetching,
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
@@ -54,6 +55,7 @@ export function MobileChatActions() {
   } = useSearchUsers(trimmedSearch, {
     enabled: !!trimmedSearch && trimmedSearch.length >= 1,
   });
+  const dialogBusy = Boolean(creatingChatId) || isSearching || isFetching || isFetchingNextPage;
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -67,7 +69,7 @@ export function MobileChatActions() {
   );
 
   const handleDialogChange = (val: boolean) => {
-    if (creatingChatId) return;
+    if (dialogBusy) return;
     if (val) {
       setSearch("");
       setDebouncedSearch("");
@@ -105,7 +107,7 @@ export function MobileChatActions() {
 
   return (
     <>
-      <Dialog open={open} onOpenChange={handleDialogChange}>
+      <Dialog open={open} dismissible={!dialogBusy} onOpenChange={handleDialogChange}>
         <DialogTrigger asChild>
           <Button
             data-tour="new-chat"
@@ -122,10 +124,10 @@ export function MobileChatActions() {
           size="default"
           className="h-[600px] flex flex-col"
           onInteractOutside={(event) => {
-            if (creatingChatId) event.preventDefault();
+            if (dialogBusy) event.preventDefault();
           }}
           onEscapeKeyDown={(event) => {
-            if (creatingChatId) event.preventDefault();
+            if (dialogBusy) event.preventDefault();
           }}
         >
           <DialogHeader>
@@ -140,7 +142,6 @@ export function MobileChatActions() {
                 className="pl-8"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                autoFocus
                 disabled={!!creatingChatId}
                 maxLength={100}
               />

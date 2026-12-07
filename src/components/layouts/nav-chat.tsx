@@ -508,7 +508,7 @@ function NavChatSkeleton() {
         {[1, 2, 3, 4, 5].map((i) => (
           <SidebarMenuItem key={i}>
             <div className="flex items-center gap-2 p-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0">
-              <Skeleton className="h-10 w-10 rounded-full group-data-[collapsible=icon]:h-8 group-data-[collapsible=icon]:w-8" />
+              <Skeleton className="h-8 w-8 shrink-0 rounded-full" />
               <div className="flex-1 space-y-2 group-data-[collapsible=icon]:hidden">
                 <Skeleton className="h-4 w-3/4" />
                 <Skeleton className="h-3 w-1/2" />

@@ -5,6 +5,7 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useOverlayHistory } from "@/hooks/use-overlay-history";
 import { isChatMuted, useNotificationPreferences } from "@/lib/notification-preferences";
 import { toast } from "@/lib/toast";
 import { Bell, BellOff, ChevronLeft, ChevronRight } from "lucide-react";
@@ -22,6 +23,8 @@ export function ChatNotificationItems({
 }) {
   const prefs = useNotificationPreferences();
   const [busy, setBusy] = useState(false);
+  useOverlayHistory(Boolean(mobileOpen), () => onBack?.());
+  useOverlayHistory(busy, () => {}, true);
   const muted = isChatMuted(prefs.chats.find((m) => m.chat_id === chatID));
   const [displayedMuted, setDisplayedMuted] = useState(muted);
   const update = async (duration: "off" | "forever" | 1 | 8) => {

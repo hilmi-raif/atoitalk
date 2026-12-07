@@ -186,6 +186,7 @@ export const useChatMessages = ({
     scrollToMessage,
   } = useVirtuaChat({
     messages,
+    isLoadingHistory: isMessagesLoading,
     hasNextPage,
     hasPreviousPage,
     isFetchingNextPage,

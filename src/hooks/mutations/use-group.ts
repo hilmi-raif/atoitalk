@@ -21,6 +21,7 @@ export const useCreateGroup = () => {
 
   return useMutation({
     mutationFn: (data: CreateGroupRequest) => chatService.createGroup(data),
+    retry: false,
     onSuccess: (newGroup: ChatResponse) => {
       queryClient.setQueriesData<InfiniteData<PaginatedResponse<ChatListItem>>>(
         { queryKey: ["chats"] },
@@ -68,10 +69,6 @@ export const useCreateGroup = () => {
       toast.success("Group created successfully");
       return newGroup;
     },
-    onError: (error) => {
-      errorLog("Failed to create group:", error);
-      toast.error("Failed to create group");
-    },
   });
 };
 
@@ -81,6 +78,7 @@ export const useUpdateGroup = () => {
   return useMutation({
     mutationFn: ({ groupId, data }: { groupId: string; data: UpdateGroupRequest }) =>
       chatService.updateGroup(groupId, data),
+    retry: false,
     onSuccess: (updatedGroup: ChatListItem, { groupId }) => {
       queryClient.setQueriesData<InfiniteData<PaginatedResponse<ChatListItem>>>(
         { queryKey: ["chats"] },
@@ -105,10 +103,6 @@ export const useUpdateGroup = () => {
         };
       });
       toast.success("Group updated successfully");
-    },
-    onError: (error) => {
-      errorLog("Failed to update group:", error);
-      toast.error("Failed to update group");
     },
   });
 };

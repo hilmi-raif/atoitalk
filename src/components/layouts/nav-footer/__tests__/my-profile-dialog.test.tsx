@@ -3,7 +3,7 @@ import { mediaService } from "@/services/media.service";
 import { userService } from "@/services/user.service";
 import { useAuthStore } from "@/store";
 import type { User } from "@/types";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createQueryWrapper } from "../../../../../test/query-wrapper";
 import { MyProfileDialog } from "../my-profile-dialog";
@@ -251,7 +251,7 @@ describe("my profile settings", () => {
     await waitFor(() => expect(close).toHaveBeenCalledWith(false));
     expect(mediaService.uploadDirectMedia).toHaveBeenCalledWith(
       expect.objectContaining({ name: "portrait.png", type: "image/png" }),
-      { usage: "user_avatar", captchaToken: "avatar-token" }
+      { usage: "user_avatar", captchaToken: "avatar-token", signal: expect.any(AbortSignal) }
     );
     expect(userService.updateProfile).toHaveBeenCalledWith(
       expect.objectContaining({ avatar_media_id: "avatar-id" })
@@ -260,10 +260,14 @@ describe("my profile settings", () => {
   it("keeps a cropped avatar retryable when CAPTCHA fails", async () => {
     setup();
     await crop();
+    vi.useFakeTimers();
     fireEvent.click(save());
-    fireEvent.click(screen.getByText("Fail avatar"));
-    await waitFor(() => expect(save()).toBeEnabled());
-    expect(toast.error).toHaveBeenCalledWith("Captcha verification failed", expect.anything());
+    for (let attempt = 0; attempt < 3; attempt++) {
+      fireEvent.click(screen.getByText("Fail avatar"));
+      await act(() => vi.advanceTimersByTimeAsync(1200));
+    }
+    expect(save()).toBeEnabled();
+    expect(toast.error).toHaveBeenCalledExactlyOnceWith("Profile update failed", expect.anything());
     expect(mediaService.uploadDirectMedia).not.toHaveBeenCalled();
     expect(close).not.toHaveBeenCalled();
   });
@@ -278,5 +282,14 @@ describe("my profile settings", () => {
     );
     expect(save()).toBeEnabled();
     expect(userService.updateProfile).not.toHaveBeenCalled();
+  });
+  it("renders safely when user profile fields are partially undefined during reload", () => {
+    const incompleteUser = {
+      ...user,
+      username: undefined as unknown as string,
+      full_name: undefined as unknown as string,
+    };
+    const { container } = setup(incompleteUser);
+    expect(container).toBeInTheDocument();
   });
 });

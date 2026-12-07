@@ -60,7 +60,7 @@ describe("invite landing and joining", () => {
 
   it("shows loading before the resolved preview and renders public group details", async () => {
     setup();
-    expect(screen.getByText("Loading invite info...")).toBeVisible();
+    expect(screen.getByText("Loading invite info")).toBeVisible();
     expect(await screen.findByRole("heading", { name: "Engineering" })).toBeVisible();
     expect(screen.getByText("Team discussion")).toBeVisible();
     expect(screen.getByText("12 members")).toBeVisible();
@@ -128,7 +128,7 @@ describe("invite landing and joining", () => {
     vi.mocked(chatService.joinGroupByInvite).mockImplementation(() => new Promise(() => {}));
     setup();
     fireEvent.click(await screen.findByRole("button", { name: "Join Group" }));
-    expect(screen.getByRole("button", { name: "Joining..." })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Joining" })).toBeDisabled();
   });
   it("lets authenticated users cancel without joining", async () => {
     authenticate();

@@ -24,6 +24,7 @@ export function PushNotificationMenuItem({
 }) {
   const [busy, setBusy] = useState(false);
   const [deviceBusy, setDeviceBusy] = useState(false);
+  const [mutedConversationsBusy, setMutedConversationsBusy] = useState(false);
   const [deviceEnabled, setDeviceEnabled] = useState(
     localStorage.getItem("atoitalk-push-enabled") === "true"
   );
@@ -47,7 +48,11 @@ export function PushNotificationMenuItem({
   if (!token) return null;
   return (
     <>
-      <Dialog open={open} onOpenChange={onOpenChange}>
+      <Dialog
+        open={open}
+        dismissible={!busy && !deviceBusy && !mutedConversationsBusy}
+        onOpenChange={onOpenChange}
+      >
         <DialogContent className="max-h-[85dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Notifications</DialogTitle>
@@ -121,6 +126,7 @@ export function PushNotificationMenuItem({
             <MutedConversations
               open={open}
               busy={busy}
+              onLoadingChange={setMutedConversationsBusy}
               onUnmute={async (id) => {
                 await action(async () => {
                   await prefs.setMute(id, "off");

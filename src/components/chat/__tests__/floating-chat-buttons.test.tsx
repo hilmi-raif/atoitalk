@@ -55,6 +55,23 @@ describe("FloatingChatButtons", () => {
     expect(scrollEl.style.overflowY).toBe("auto");
   });
 
+  it("does not reflow the list when the return button is pressed", async () => {
+    const scrollEl = setupScroller();
+    const setProperty = vi.spyOn(scrollEl.style, "setProperty");
+    const onReturnJump = vi.fn();
+
+    render(
+      <FloatingChatButtons showReturnButton onReturnJump={onReturnJump} scrollToBottom={() => {}} />
+    );
+    const button = screen.getByRole("button");
+    fireEvent.pointerDown(button);
+    fireEvent.click(button);
+
+    expect(setProperty).not.toHaveBeenCalled();
+    expect(scrollEl.style.overflowY).toBe("auto");
+    expect(onReturnJump).toHaveBeenCalledTimes(1);
+  });
+
   it("runs the click action only after the fling stop completes", async () => {
     setupScroller();
     const scrollToBottom = vi.fn();

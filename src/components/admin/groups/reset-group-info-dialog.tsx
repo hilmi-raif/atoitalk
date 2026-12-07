@@ -40,7 +40,11 @@ export function ResetGroupInfoDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={(val) => !isPending && onOpenChange(val)}>
+    <Dialog
+      open={open}
+      dismissible={!isPending}
+      onOpenChange={(val) => !isPending && onOpenChange(val)}
+    >
       <DialogContent
         onInteractOutside={(e) => isPending && e.preventDefault()}
         onEscapeKeyDown={(e) => isPending && e.preventDefault()}

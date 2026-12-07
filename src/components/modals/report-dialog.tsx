@@ -93,7 +93,11 @@ export function ReportDialog({
   const selectedReason = form.watch("reason");
 
   return (
-    <Dialog open={isOpen} onOpenChange={(val) => !isPending && onClose(val)}>
+    <Dialog
+      open={isOpen}
+      dismissible={!isPending}
+      onOpenChange={(val) => !isPending && onClose(val)}
+    >
       <DialogContent
         size="sm"
         onInteractOutside={(e) => isPending && e.preventDefault()}

@@ -1,4 +1,5 @@
 import { toast } from "@/lib/toast";
+import { RetryableUploadStartError } from "@/lib/upload-retry";
 import { chatService } from "@/services";
 import { mediaService } from "@/services/media.service";
 import type { User } from "@/types";
@@ -45,13 +46,17 @@ describe("create group form", () => {
   });
   function setup() {
     const Query = context.wrapper;
-    return renderHook(() => ({ ...useCreateGroupForm(close), location: useLocation() }), {
-      wrapper: ({ children }: { children: ReactNode }) => (
-        <MemoryRouter>
-          <Query>{children}</Query>
-        </MemoryRouter>
-      ),
-    });
+    return renderHook(
+      ({ open }) => ({ ...useCreateGroupForm(close, open), location: useLocation() }),
+      {
+        initialProps: { open: true },
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <MemoryRouter>
+            <Query>{children}</Query>
+          </MemoryRouter>
+        ),
+      }
+    );
   }
   function fill(result: ReturnType<typeof setup>["result"]) {
     act(() => {
@@ -177,6 +182,7 @@ describe("create group form", () => {
     expect(mediaService.uploadDirectMedia).toHaveBeenCalledWith(expect.any(File), {
       usage: "group_avatar",
       captchaToken: "verified-token",
+      signal: expect.any(AbortSignal),
     });
     expect(chatService.createGroup).toHaveBeenCalledWith(
       expect.objectContaining({ avatar_media_id: "avatar-media" })
@@ -185,7 +191,88 @@ describe("create group form", () => {
     expect(result.current.groupAvatar).toBeNull();
   });
 
-  it.each(["error", "timeout", "upload"])(
+  it("recovers from a widget failure without showing a premature error", async () => {
+    vi.useFakeTimers();
+    const { result } = setup();
+    fill(result);
+    act(() => result.current.handleCropComplete(new Blob(["image"])));
+    const execute = vi.fn();
+    result.current.captchaRef.current = { execute, reset: vi.fn(), getResponse: () => undefined };
+    let request!: Promise<void>;
+    act(() => {
+      request = result.current.handleCreateGroup();
+      result.current.handleCaptchaError();
+    });
+    await act(() => vi.advanceTimersByTimeAsync(1200));
+    expect(execute).toHaveBeenCalledTimes(2);
+    expect(toast.error).not.toHaveBeenCalled();
+    await act(async () => {
+      result.current.handleCaptchaVerify("fresh-token");
+      await request;
+    });
+    expect(chatService.createGroup).toHaveBeenCalledOnce();
+  });
+
+  it("aborts avatar upload when the dialog closes and ignores a late result", async () => {
+    const { result, rerender } = setup();
+    fill(result);
+    act(() => result.current.handleCropComplete(new Blob(["image"])));
+    let finish!: (media: Awaited<ReturnType<typeof mediaService.uploadDirectMedia>>) => void;
+    vi.mocked(mediaService.uploadDirectMedia).mockImplementationOnce(
+      () => new Promise((resolve) => (finish = resolve))
+    );
+    let request!: Promise<void>;
+    await act(async () => {
+      request = result.current.handleCreateGroup();
+      result.current.handleCaptchaVerify("verified-token");
+    });
+    const signal = vi.mocked(mediaService.uploadDirectMedia).mock.calls[0][1].signal;
+    rerender({ open: false });
+    expect(signal?.aborted).toBe(true);
+    await act(async () => {
+      finish({ id: "late-media" } as never);
+      await request;
+    });
+    expect(chatService.createGroup).not.toHaveBeenCalled();
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it("waits for Retry-After and starts the avatar again with a fresh CAPTCHA token", async () => {
+    vi.useFakeTimers();
+    const { result } = setup();
+    fill(result);
+    act(() => result.current.handleCropComplete(new Blob(["image"])));
+    const execute = vi.fn();
+    result.current.captchaRef.current = { execute, reset: vi.fn(), getResponse: () => undefined };
+    const rateLimit = { response: { status: 429, headers: { "retry-after": "3" } } };
+    vi.mocked(mediaService.uploadDirectMedia).mockRejectedValueOnce(
+      new RetryableUploadStartError(rateLimit)
+    );
+
+    let request!: Promise<void>;
+    await act(async () => {
+      request = result.current.handleCreateGroup();
+      result.current.handleCaptchaVerify("first-token");
+    });
+    await act(() => vi.advanceTimersByTimeAsync(2999));
+    expect(execute).toHaveBeenCalledOnce();
+    expect(chatService.createGroup).not.toHaveBeenCalled();
+
+    await act(() => vi.advanceTimersByTimeAsync(1));
+    expect(execute).toHaveBeenCalledTimes(2);
+    await act(async () => {
+      result.current.handleCaptchaVerify("fresh-token");
+      await request;
+    });
+
+    expect(
+      vi.mocked(mediaService.uploadDirectMedia).mock.calls.map(([, opts]) => opts.captchaToken)
+    ).toEqual(["first-token", "fresh-token"]);
+    expect(chatService.createGroup).toHaveBeenCalledOnce();
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it.each(["error", "timeout", "upload", "submit"])(
     "retains the avatar and form after %s failure",
     async (failure) => {
       vi.useFakeTimers();
@@ -197,19 +284,30 @@ describe("create group form", () => {
         request = result.current.handleCreateGroup();
       });
       await act(async () => {
-        if (failure === "timeout") await vi.advanceTimersByTimeAsync(30000);
-        else if (failure === "error") result.current.handleCaptchaError();
-        else {
-          vi.mocked(mediaService.uploadDirectMedia).mockRejectedValue(new Error("Storage offline"));
+        if (failure === "timeout") await vi.advanceTimersByTimeAsync(92400);
+        else if (failure === "error") {
+          for (let attempt = 0; attempt < 3; attempt++) {
+            result.current.handleCaptchaError();
+            await vi.advanceTimersByTimeAsync(1200);
+          }
+        } else {
+          if (failure === "upload") {
+            vi.mocked(mediaService.uploadDirectMedia).mockRejectedValue(
+              new Error("Storage offline")
+            );
+          } else {
+            vi.mocked(chatService.createGroup).mockRejectedValueOnce(new Error("Connection lost"));
+          }
           result.current.handleCaptchaVerify("token");
         }
         await request;
       });
-      expect(chatService.createGroup).not.toHaveBeenCalled();
+      expect(chatService.createGroup).toHaveBeenCalledTimes(failure === "submit" ? 1 : 0);
       expect(result.current.groupName).toBe("  Engineering  ");
       expect(result.current.groupAvatar).toBeInstanceOf(File);
       expect(result.current.isCreatingGroup).toBe(false);
       expect(close).not.toHaveBeenCalled();
+      expect(toast.error).toHaveBeenCalledOnce();
     }
   );
 });

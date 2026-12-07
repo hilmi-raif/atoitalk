@@ -1,3 +1,4 @@
+import { useOverlayHistory } from "@/hooks/use-overlay-history";
 import { useEffect, useRef } from "react";
 import Lightbox, { Slide } from "yet-another-react-lightbox";
 import Thumbnails from "yet-another-react-lightbox/plugins/thumbnails";
@@ -23,28 +24,69 @@ export function GlobalLightbox({
   showThumbnails = false,
 }: GlobalLightboxProps) {
   const plugins = [Zoom, ...(showThumbnails && slides.length > 1 ? [Thumbnails] : [])];
-  const closeRef = useRef(close);
-  closeRef.current = close;
+  const backdropPointerRef = useRef<{ target: EventTarget; x: number; y: number } | null>(null);
+  const suppressClickRef = useRef<((event: MouseEvent) => void) | null>(null);
+  const suppressClickTimerRef = useRef<number | null>(null);
+  const removeClickSuppression = () => {
+    if (suppressClickRef.current) {
+      window.removeEventListener("click", suppressClickRef.current, true);
+      suppressClickRef.current = null;
+    }
+    if (suppressClickTimerRef.current !== null) {
+      window.clearTimeout(suppressClickTimerRef.current);
+      suppressClickTimerRef.current = null;
+    }
+  };
+  useOverlayHistory(open, close);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      removeClickSuppression();
+      return;
+    }
 
-    let popped = false;
-
-    window.history.pushState({ ...window.history.state, lightboxOpen: true }, "");
-
-    const handlePopState = () => {
-      popped = true;
-      closeRef.current();
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target;
+      backdropPointerRef.current =
+        target instanceof HTMLElement &&
+        (target.classList.contains("yarl__slide") ||
+          target.classList.contains("yarl__slide_wrapper"))
+          ? { target, x: event.clientX, y: event.clientY }
+          : null;
     };
 
-    window.addEventListener("popstate", handlePopState);
-
-    return () => {
-      window.removeEventListener("popstate", handlePopState);
-      if (!popped && window.history.state?.lightboxOpen) {
-        window.history.back();
+    const handlePointerUp = (event: PointerEvent) => {
+      const pointer = backdropPointerRef.current;
+      if (!pointer || event.target !== pointer.target) {
+        backdropPointerRef.current = null;
+        return;
       }
+
+      const suppressClick = (clickEvent: MouseEvent) => {
+        removeClickSuppression();
+        if (
+          clickEvent.detail === 0 ||
+          clickEvent.clientX !== pointer.x ||
+          clickEvent.clientY !== pointer.y
+        ) {
+          return;
+        }
+        clickEvent.preventDefault();
+        clickEvent.stopImmediatePropagation();
+      };
+      suppressClickRef.current = suppressClick;
+      window.addEventListener("click", suppressClick, true);
+      suppressClickTimerRef.current = window.setTimeout(removeClickSuppression, 500);
+      backdropPointerRef.current = null;
+    };
+
+    window.addEventListener("pointerdown", handlePointerDown, true);
+    window.addEventListener("pointerup", handlePointerUp, true);
+    return () => {
+      window.removeEventListener("pointerdown", handlePointerDown, true);
+      window.removeEventListener("pointerup", handlePointerUp, true);
+      removeClickSuppression();
+      backdropPointerRef.current = null;
     };
   }, [open]);
 
@@ -56,7 +98,7 @@ export function GlobalLightbox({
       slides={slides}
       plugins={plugins}
       controller={{ closeOnBackdropClick: true }}
-      animation={{ fade: 0, swipe: 0 }}
+      animation={{ fade: 200, swipe: 500 }}
       zoom={{
         scrollToZoom: true,
         maxZoomPixelRatio: 5,

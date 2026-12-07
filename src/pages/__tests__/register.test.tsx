@@ -147,7 +147,8 @@ describe("Register form", () => {
     show();
     fill();
     submit();
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Account created successfully"));
+    await waitFor(() => expect(authService.register).toHaveBeenCalled());
+    expect(toast.success).not.toHaveBeenCalledWith("Account created successfully");
     expect(authService.register).toHaveBeenCalledWith({
       email: "person@example.com",
       code: "123456",

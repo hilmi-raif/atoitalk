@@ -59,6 +59,23 @@ afterEach(() => {
 });
 
 describe("useVirtuaChat", () => {
+  it("keeps a settled empty room visible when its first message arrives", () => {
+    const { result, rerender, options } = setup({ messages: [] });
+    act(() => vi.advanceTimersByTime(1000));
+    expect(result.current.isReadyToDisplay).toBe(true);
+    rerender({ ...options, messages: [message("first")] });
+    expect(result.current.isReadyToDisplay).toBe(true);
+  });
+
+  it("waits for initial history alignment when an empty query is still loading", () => {
+    const { result, rerender, options } = setup({ messages: [], isLoadingHistory: true });
+    expect(result.current.isReadyToDisplay).toBe(false);
+    rerender({ ...options, messages: [message("history")], isLoadingHistory: false });
+    expect(result.current.isReadyToDisplay).toBe(false);
+    act(() => vi.advanceTimersByTime(300));
+    expect(result.current.isReadyToDisplay).toBe(true);
+  });
+
   it("preserves the reader's position when a new message arrives away from the bottom", () => {
     const { result, viewport, rerender, options } = setup();
     act(() => vi.advanceTimersByTime(1000));
@@ -87,6 +104,76 @@ describe("useVirtuaChat", () => {
       expect(viewport.scrollTo).not.toHaveBeenCalled();
     }
   );
+
+  it("keeps the returned-to origin in view instead of following the stale pre-jump bottom state", () => {
+    const { result, viewport, rerender, options } = setup();
+    act(() => vi.advanceTimersByTime(300));
+    viewport.scrollTo.mockClear();
+    viewport.scrollToIndex.mockClear();
+
+    rerender({ ...options, isJumping: true, jumpTargetId: "m1", jumpTimestamp: 1 });
+    act(() => vi.advanceTimersByTime(300));
+    act(() => result.current.scrollToMessage("m2"));
+    expect(viewport.scrollToIndex).toHaveBeenCalledWith(1, { align: "center" });
+    viewport.scrollOffset = 500;
+    viewport.scrollTo.mockClear();
+    viewport.scrollToIndex.mockClear();
+
+    rerender({ ...options, isJumping: false, jumpTargetId: null });
+    act(() => vi.advanceTimersByTime(10));
+
+    expect(viewport.scrollTo).not.toHaveBeenCalled();
+    expect(viewport.scrollToIndex).not.toHaveBeenCalledWith(2, { align: "end" });
+  });
+
+  it("keeps returning messages visible without resetting their measured layout", () => {
+    const { result, rerender, options } = setup({ isJumping: true, jumpTargetId: "m1" });
+    expect(result.current.isReadyToDisplay).toBe(false);
+    act(() => result.current.scrollToMessage("m2"));
+    rerender({ ...options, isJumping: false, jumpTargetId: null });
+    expect(result.current.isReadyToDisplay).toBe(true);
+  });
+
+  it("keeps a remote jump return target in view instead of scrolling to bottom when jump finishes", () => {
+    const { result, viewport, rerender, options } = setup({
+      messages: [message("remote1"), message("remote2")],
+    });
+    act(() => vi.advanceTimersByTime(300));
+    viewport.scrollTo.mockClear();
+    viewport.scrollToIndex.mockClear();
+
+    rerender({
+      ...options,
+      messages: [message("origin"), message("m2")],
+      isJumping: true,
+      jumpTargetId: "origin",
+      jumpTimestamp: 10,
+    });
+    act(() => vi.advanceTimersByTime(300));
+    const originIndex = result.current.items.findIndex(
+      (item) => item.type === "message" && item.message.id === "origin"
+    );
+    expect(viewport.scrollToIndex).toHaveBeenCalledWith(originIndex, { align: "center" });
+
+    // target position happens to be in lower region of history window
+    viewport.scrollOffset = 1500;
+    viewport.scrollTo.mockClear();
+    viewport.scrollToIndex.mockClear();
+
+    rerender({
+      ...options,
+      messages: [message("origin"), message("m2")],
+      isJumping: false,
+      jumpTargetId: null,
+    });
+    act(() => vi.advanceTimersByTime(300));
+
+    expect(viewport.scrollTo).not.toHaveBeenCalled();
+    expect(viewport.scrollToIndex).not.toHaveBeenCalledWith(
+      expect.any(Number),
+      expect.objectContaining({ align: "end" })
+    );
+  });
 
   it("rearms newer-page fetching when the history window changes", () => {
     const { result, options, rerender } = setup({ hasPreviousPage: true });
@@ -154,7 +241,7 @@ describe("useVirtuaChat", () => {
     const { result, viewport } = setup({ messages: [] });
     act(() => result.current.scrollToBottom());
     expect(viewport.scrollTo).not.toHaveBeenCalled();
-    expect(result.current.isReadyToDisplay).toBe(false);
+    expect(result.current.isReadyToDisplay).toBe(true);
   });
 
   it("fetches older messages once per window and rearms when more items arrive", () => {

@@ -89,6 +89,7 @@ export function UserSelectionDialog({
   };
 
   const hasSelectedUsers = selectedUsers.length > 0;
+  const isLoading = isSearching || Boolean(isFetchingNextPage);
 
   useEffect(() => {
     const viewport = scrollRef.current;
@@ -124,17 +125,22 @@ export function UserSelectionDialog({
   );
 
   return (
-    <Dialog open={isOpen} onOpenChange={(val) => !isSubmitting && onClose(val)} modal={true}>
+    <Dialog
+      open={isOpen}
+      dismissible={!isSubmitting && !isLoading}
+      onOpenChange={onClose}
+      modal={true}
+    >
       <DialogContent
         size="default"
         className="h-[530px] max-h-[85vh] flex flex-col overflow-hidden"
         onInteractOutside={(e) => {
           e.stopPropagation();
-          if (isSubmitting) e.preventDefault();
+          if (isSubmitting || isLoading) e.preventDefault();
         }}
         onEscapeKeyDown={(e) => {
           e.stopPropagation();
-          if (isSubmitting) e.preventDefault();
+          if (isSubmitting || isLoading) e.preventDefault();
         }}
         onPointerDownOutside={(e) => e.stopPropagation()}
       >
@@ -150,7 +156,6 @@ export function UserSelectionDialog({
               className="pl-8"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              autoFocus
               disabled={isSubmitting}
               maxLength={100}
             />

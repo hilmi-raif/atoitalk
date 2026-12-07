@@ -136,8 +136,15 @@ describe("entities associated with admin reports", () => {
     }
   );
 
+  it("recovers the reported user after a temporary server failure", async () => {
+    vi.mocked(adminService.getUser).mockRejectedValueOnce({ response: { status: 503 } });
+    setup();
+    expect(await screen.findByText("Ada Lovelace", {}, { timeout: 2000 })).toBeVisible();
+    expect(adminService.getUser).toHaveBeenCalledTimes(2);
+  });
+
   it("keeps a non-404 user error distinct from a deleted account", async () => {
-    vi.mocked(adminService.getUser).mockRejectedValue(new Error("offline"));
+    vi.mocked(adminService.getUser).mockRejectedValue({ response: { status: 403 } });
     setup();
     expect(await screen.findByText("Unknown User")).toBeVisible();
     expect(screen.queryByText("Deleted Account")).not.toBeInTheDocument();

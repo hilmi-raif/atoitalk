@@ -8,3 +8,10 @@ it("removes the splash immediately when initialization finishes", () => {
   rerender(<LoadingScreen isLoading={false} message="Initializing AtoiTalk" />);
   expect(screen.queryByText("Initializing AtoiTalk")).not.toBeInTheDocument();
 });
+
+it("locks document scrolling while the loading overlay is visible", () => {
+  const { rerender } = render(<LoadingScreen isLoading message="Loading" />);
+  expect(document.body.style.overflow).toBe("hidden");
+  rerender(<LoadingScreen isLoading={false} message="Loading" />);
+  expect(document.body.style.overflow).toBe("");
+});

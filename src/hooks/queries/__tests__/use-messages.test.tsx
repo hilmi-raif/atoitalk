@@ -123,12 +123,15 @@ describe("message queries and cache transitions", () => {
     );
   });
 
-  it.each([400, 403, 404])("does not retry permanent message access failure %s", async (status) => {
-    vi.mocked(messageService.getMessages).mockRejectedValue({ response: { status } });
-    const { result } = renderHook(() => useMessages("c1"), context);
-    await waitFor(() => expect(result.current.isError).toBe(true));
-    expect(messageService.getMessages).toHaveBeenCalledTimes(1);
-  });
+  it.each([400, 401, 403, 404])(
+    "does not retry permanent message access failure %s",
+    async (status) => {
+      vi.mocked(messageService.getMessages).mockRejectedValue({ response: { status } });
+      const { result } = renderHook(() => useMessages("c1"), context);
+      await waitFor(() => expect(result.current.isError).toBe(true));
+      expect(messageService.getMessages).toHaveBeenCalledTimes(1);
+    }
+  );
 
   it("jumps to a cached message without replacing history or calling the server", async () => {
     context.client.setQueryData(["messages", "c1"], infinite());
@@ -188,6 +191,30 @@ describe("message queries and cache transitions", () => {
     expect(messageService.getMessages).toHaveBeenCalledTimes(3);
     expect(context.client.getQueryData(["messages", "c1"])).toEqual(infinite());
     expect(result.current.jumpTargetId).toBeNull();
+  });
+
+  it("stops immediately when a jump target no longer exists", async () => {
+    vi.useFakeTimers();
+    vi.mocked(messageService.getMessages).mockRejectedValue({ response: { status: 404 } });
+    const { result } = renderHook(() => useJumpToMessage("c1"), context);
+    await act(async () => {
+      const jump = result.current.jumpToMessage("missing");
+      await vi.advanceTimersByTimeAsync(3000);
+      expect(await jump).toBe(false);
+    });
+    expect(messageService.getMessages).toHaveBeenCalledOnce();
+  });
+
+  it("does not replay a message send when the response is lost", async () => {
+    context.client.setDefaultOptions({ mutations: { retry: 1, retryDelay: 0 } });
+    vi.mocked(messageService.sendMessage).mockRejectedValue(new Error("Offline"));
+    const { result } = renderHook(useSendMessage, context);
+    await act(async () => {
+      await expect(
+        result.current.mutateAsync({ chat_id: "c1", type: "text", content: "Hello" })
+      ).rejects.toThrow("Offline");
+    });
+    expect(messageService.sendMessage).toHaveBeenCalledOnce();
   });
 
   it("ignores jump and return-to-latest requests without a selected chat", async () => {

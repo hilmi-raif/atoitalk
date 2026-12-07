@@ -95,7 +95,6 @@ const MessageBubble = ({
       }
     }
     setReplyTo(message);
-    setTimeout(() => textareaRef.current?.focus(), 0);
   };
 
   const handleEdit = () => {
@@ -114,7 +113,6 @@ const MessageBubble = ({
     setNewMessageText(message.content || "");
     if (textareaRef.current) {
       textareaRef.current.value = message.content || "";
-      textareaRef.current.focus();
     }
   };
 
@@ -426,7 +424,6 @@ const MessageBubble = ({
                         }
                       }
                       setReplyTo(message);
-                      setTimeout(() => textareaRef.current?.focus(), 0);
                     }}
                   >
                     <Reply className="text-foreground size-4" />

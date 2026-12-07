@@ -137,4 +137,38 @@ describe("AttachmentCard", () => {
     await waitFor(() => expect(screen.queryByRole("img")).not.toBeInTheDocument());
     expect(container.querySelector("svg.lucide-image-off")).not.toBeNull();
   });
+
+  it("shows cached attachment images immediately without a skeleton", () => {
+    const completeDescriptor = Object.getOwnPropertyDescriptor(
+      HTMLImageElement.prototype,
+      "complete"
+    );
+    const widthDescriptor = Object.getOwnPropertyDescriptor(
+      HTMLImageElement.prototype,
+      "naturalWidth"
+    );
+    Object.defineProperty(HTMLImageElement.prototype, "complete", {
+      configurable: true,
+      get: () => true,
+    });
+    Object.defineProperty(HTMLImageElement.prototype, "naturalWidth", {
+      configurable: true,
+      get: () => 120,
+    });
+
+    try {
+      const { container } = render(
+        <AttachmentCard file={media("photo.png", "image/png")} onClick={() => {}} />
+      );
+      expect(container.querySelector('[data-slot="skeleton"]')).toBeNull();
+      expect(screen.getByRole("img")).toHaveClass("opacity-100");
+    } finally {
+      if (completeDescriptor) {
+        Object.defineProperty(HTMLImageElement.prototype, "complete", completeDescriptor);
+      }
+      if (widthDescriptor) {
+        Object.defineProperty(HTMLImageElement.prototype, "naturalWidth", widthDescriptor);
+      }
+    }
+  });
 });

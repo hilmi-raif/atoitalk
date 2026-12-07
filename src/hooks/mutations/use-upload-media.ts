@@ -16,6 +16,7 @@ export const useUploadMedia = () => {
       captchaToken: string;
       signal?: AbortSignal;
     }) => mediaService.uploadDirectMedia(file, { usage, captchaToken, signal }),
+    retry: false,
     onError: (error) => {
       if (
         error.name === "Aborted" ||

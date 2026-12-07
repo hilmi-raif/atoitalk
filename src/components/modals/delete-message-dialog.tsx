@@ -35,14 +35,12 @@ export function DeleteMessageDialog({
         setAttachmentMode(false);
         if (textareaRef.current) {
           textareaRef.current.value = "";
-          textareaRef.current.focus();
         }
       }
       if (messageToDelete === replyTo?.id) {
         setReplyTo(null);
         if (textareaRef.current) {
           textareaRef.current.value = "";
-          textareaRef.current.focus();
         }
       }
     }

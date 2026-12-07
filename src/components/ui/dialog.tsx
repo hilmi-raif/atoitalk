@@ -2,6 +2,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { XIcon } from "lucide-react";
 import * as React from "react";
 
+import { useOverlayState } from "@/hooks/use-overlay-history";
 import { cn } from "@/lib/utils";
 import { ExitContent } from "./exit-content";
 
@@ -11,20 +12,17 @@ function Dialog({
   open,
   defaultOpen = false,
   onOpenChange,
+  dismissible = true,
   ...props
-}: React.ComponentProps<typeof DialogPrimitive.Root>) {
-  const [internalOpen, setInternalOpen] = React.useState(defaultOpen);
-  const visible = open ?? internalOpen;
+}: React.ComponentProps<typeof DialogPrimitive.Root> & { dismissible?: boolean }) {
+  const [visible, changeOpen] = useOverlayState({ open, defaultOpen, onOpenChange, dismissible });
   return (
     <DialogOpenContext.Provider value={visible}>
       <DialogPrimitive.Root
         data-slot="dialog"
         {...props}
         open={visible}
-        onOpenChange={(next) => {
-          setInternalOpen(next);
-          onOpenChange?.(next);
-        }}
+        onOpenChange={changeOpen}
       />
     </DialogOpenContext.Provider>
   );
@@ -92,6 +90,10 @@ function DialogContent({
           className
         )}
         {...props}
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          (event.target as HTMLElement).focus({ preventScroll: true });
+        }}
         onInteractOutside={(e) => {
           if ((e.target as Element)?.closest?.(".toaster")) {
             e.preventDefault();

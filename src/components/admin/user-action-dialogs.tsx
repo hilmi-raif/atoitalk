@@ -154,7 +154,11 @@ export function UserResetDialog({ open, onOpenChange, userId, onSuccess }: UserR
   };
 
   return (
-    <Dialog open={open} onOpenChange={(val) => !resetMutation.isPending && onOpenChange(val)}>
+    <Dialog
+      open={open}
+      dismissible={!resetMutation.isPending}
+      onOpenChange={(val) => !resetMutation.isPending && onOpenChange(val)}
+    >
       <DialogContent
         onInteractOutside={(e) => resetMutation.isPending && e.preventDefault()}
         onEscapeKeyDown={(e) => resetMutation.isPending && e.preventDefault()}
@@ -285,7 +289,7 @@ export function UserDetailDialog({
   });
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} dismissible={!isLoading} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>User Detail</DialogTitle>

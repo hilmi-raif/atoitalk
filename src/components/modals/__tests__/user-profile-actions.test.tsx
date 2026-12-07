@@ -109,7 +109,15 @@ describe("user profile actions with real queries", () => {
       setup();
       fireEvent.click(await screen.findByRole("button", { name: "Copy Username" }));
       expect(writeText).toHaveBeenCalledWith("ada");
-      expect(toast.success).toHaveBeenCalledWith("Username copied to clipboard");
+      await waitFor(() =>
+        expect(toast.success).toHaveBeenCalledWith("Username copied to clipboard")
+      );
+      expect(
+        screen.getByRole("button", { name: "Copy Username" }).querySelector(".lucide-copy-check")
+      ).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Copy Username" })).toBeDisabled();
+      fireEvent.click(screen.getByRole("button", { name: "Copy Username" }));
+      expect(writeText).toHaveBeenCalledTimes(1);
     } finally {
       if (original) Object.defineProperty(navigator, "clipboard", original);
       else Reflect.deleteProperty(navigator, "clipboard");

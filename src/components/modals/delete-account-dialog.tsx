@@ -71,7 +71,11 @@ export function DeleteAccountDialog({
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={(val) => !isPending && onClose(val)}>
+    <Dialog
+      open={isOpen}
+      dismissible={!isPending}
+      onOpenChange={(val) => !isPending && onClose(val)}
+    >
       <DialogContent
         size="default"
         onInteractOutside={(e) => isPending && e.preventDefault()}

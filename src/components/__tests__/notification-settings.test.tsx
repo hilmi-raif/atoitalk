@@ -10,7 +10,7 @@ import { enablePush } from "@/lib/push";
 import { toast } from "@/lib/toast";
 import { useAuthStore } from "@/store";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { PushNotificationMenuItem } from "../push-notification-menu-item";
@@ -133,4 +133,25 @@ it("keeps the device button label width while showing the shared loading spinner
   expect(screen.queryByText("Waiting for browser permission")).not.toBeInTheDocument();
   finish();
   await waitFor(() => expect(button).toHaveAttribute("aria-busy", "false"));
+});
+
+it("does not let Back close notification settings while preferences are loading", async () => {
+  let finish!: () => void;
+  useNotificationPreferences.setState({
+    loaded: false,
+    refresh: vi.fn(() => new Promise<void>((resolve) => (finish = resolve))),
+  });
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <PushNotificationMenuItem open onOpenChange={vi.fn()} />
+    </QueryClientProvider>
+  );
+  await screen.findByRole("dialog");
+
+  act(() => window.dispatchEvent(new PopStateEvent("popstate")));
+  expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+  await act(async () => finish());
 });

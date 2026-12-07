@@ -11,7 +11,7 @@ import { useCreatePrivateChat, useUserById } from "@/hooks/queries";
 import { toast } from "@/lib/toast";
 import { formatLastSeen } from "@/lib/utils";
 import { useAuthStore, useUIStore } from "@/store";
-import { Ban, Copy, Flag, MessageCircle } from "lucide-react";
+import { Ban, Copy, CopyCheck, Flag, MessageCircle } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -26,6 +26,14 @@ export function UserProfileDialog() {
   const [isAvatarLoaded, setIsAvatarLoaded] = useState(false);
   const [isBlockConfirmOpen, setIsBlockConfirmOpen] = useState(false);
   const [isReportOpen, setIsReportOpen] = useState(false);
+  const [copiedUsername, setCopiedUsername] = useState<{ value: string } | null>(null);
+  const [isCopying, setIsCopying] = useState(false);
+
+  useEffect(() => {
+    if (!copiedUsername) return;
+    const timer = setTimeout(() => setCopiedUsername(null), 2000);
+    return () => clearTimeout(timer);
+  }, [copiedUsername]);
 
   const { user: currentUser } = useAuthStore();
   const navigate = useNavigate();
@@ -37,7 +45,7 @@ export function UserProfileDialog() {
   };
 
   useEffect(() => {
-    if (isOpen) setIsAvatarLoaded(false);
+    if (!isOpen) setIsAvatarLoaded(false);
   }, [isOpen]);
 
   useEffect(() => {
@@ -153,7 +161,7 @@ export function UserProfileDialog() {
                         <MessageCircle className="size-5" />
                       )}
                       <span className="text-xs font-medium">
-                        {isCreatingChat ? "Opening..." : "Message"}
+                        {isCreatingChat ? "Opening" : "Message"}
                       </span>
                     </Button>
                   )}
@@ -209,12 +217,26 @@ export function UserProfileDialog() {
                     variant="outline"
                     size="icon"
                     className="h-auto w-10 shrink-0 aspect-square"
-                    onClick={() => {
-                      navigator.clipboard.writeText(user.username);
-                      toast.success("Username copied to clipboard");
+                    disabled={isCopying || copiedUsername?.value === user.username}
+                    onClick={async () => {
+                      if (isCopying || copiedUsername?.value === user.username) return;
+                      setIsCopying(true);
+                      try {
+                        await navigator.clipboard.writeText(user.username);
+                        setCopiedUsername({ value: user.username });
+                        toast.success("Username copied to clipboard");
+                      } catch {
+                        toast.error("Failed to copy username");
+                      } finally {
+                        setIsCopying(false);
+                      }
                     }}
                   >
-                    <Copy className="h-4 w-4" />
+                    {copiedUsername?.value === user.username ? (
+                      <CopyCheck className="h-4 w-4" />
+                    ) : (
+                      <Copy className="h-4 w-4" />
+                    )}
                     <span className="sr-only">Copy Username</span>
                   </Button>
                 </div>

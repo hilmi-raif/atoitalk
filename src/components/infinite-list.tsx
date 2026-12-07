@@ -96,7 +96,7 @@ export function InfiniteList<T>({
           <div key={i} className="flex items-center justify-between p-2 gap-2 rounded-md">
             <div className="flex items-center gap-3 flex-1 px-1">
               {selectionMode && <Skeleton className="h-4 w-4 rounded-sm shrink-0 mr-1" />}
-              <Skeleton className="h-10 w-10 rounded-full shrink-0" />
+              <Skeleton className="size-8 rounded-full shrink-0" />
               <div className="flex flex-col gap-2 w-full">
                 <Skeleton className="h-4 w-1/3" />
                 <Skeleton className="h-3 w-1/4" />
