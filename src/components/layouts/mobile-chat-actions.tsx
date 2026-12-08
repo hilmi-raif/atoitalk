@@ -13,6 +13,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { useCreatePrivateChat, useSearchUsers } from "@/hooks/queries";
 import { errorLog } from "@/lib/logger";
+import { toast } from "@/lib/toast";
 import { chatService, userService } from "@/services";
 import { useUIStore } from "@/store";
 import { User } from "@/types";
@@ -20,7 +21,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Globe, Loader2, MailPlus, MessageSquare, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { toast } from "sonner";
 
 export function MobileChatActions() {
   const [search, setSearch] = useState("");

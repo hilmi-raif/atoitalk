@@ -29,13 +29,13 @@ import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 import * as z from "zod";
 
-import { Captcha, CaptchaHandle } from "@/components/auth/captcha";
+import { Captcha } from "@/components/auth/captcha";
 import { PasswordInput } from "@/components/ui/password-input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Spinner } from "@/components/ui/spinner";
+import { useAutoCaptcha } from "@/hooks/use-auto-captcha";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
-import { useRef, useState } from "react";
 
 const Login = () => {
   const { theme } = useTheme();
@@ -58,9 +58,7 @@ const Login = () => {
   const { mutate: login, isPending: isLoginPending } = useLogin();
   const { mutate: initGoogleAuth, isPending: isGoogleInitPending } = useInitGoogleAuth();
 
-  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
-  const [isCaptchaSolving, setIsCaptchaSolving] = useState(true);
-  const captchaRef = useRef<CaptchaHandle>(null);
+  const { captchaToken, isCaptchaSolving, resetCaptcha, captchaProps } = useAutoCaptcha();
 
   const handleGoogleClick = () => {
     initGoogleAuth(undefined, {
@@ -108,9 +106,7 @@ const Login = () => {
             msg = "Invalid email or password";
           }
           toast.error(formatBanMessage(msg));
-          captchaRef.current?.reset();
-          setCaptchaToken(null);
-          setIsCaptchaSolving(true);
+          resetCaptcha();
         },
       }
     );
@@ -214,25 +210,7 @@ const Login = () => {
                         </FormItem>
                       )}
                     />
-                    <Captcha
-                      ref={captchaRef}
-                      onVerify={(token) => {
-                        setCaptchaToken(token);
-                        setIsCaptchaSolving(false);
-                      }}
-                      onError={() => {
-                        setCaptchaToken(null);
-                        setIsCaptchaSolving(true);
-                        if (import.meta.env.DEV) {
-                          console.warn("Captcha failed to load, retrying...");
-                        }
-                      }}
-                      onExpire={() => {
-                        setCaptchaToken(null);
-                        setIsCaptchaSolving(true);
-                        captchaRef.current?.reset();
-                      }}
-                    />
+                    <Captcha {...captchaProps} />
                     <Button
                       type="submit"
                       className="w-full relative"

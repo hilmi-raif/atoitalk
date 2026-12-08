@@ -8,7 +8,7 @@ import { useWebSocketContext } from "@/context/websocket-context";
 import { useChatUpload } from "@/hooks/chat-room/use-chat-upload";
 import { useRefreshMedia } from "@/hooks/mutations/use-refresh-media";
 import { useUserById } from "@/hooks/queries";
-import { errorLog } from "@/lib/logger";
+import { errorLog, warnLog } from "@/lib/logger";
 import { useUIStore } from "@/store";
 import {
   ChatListItem,
@@ -271,9 +271,7 @@ const ChatFooter = ({
         mode="execute"
         onVerify={processNextFile}
         onError={() => {
-          if (import.meta.env.DEV) {
-            console.warn("Security check failed.");
-          }
+          warnLog("Security check failed.");
           handleCaptchaError();
         }}
         onExpire={handleCaptchaExpire}

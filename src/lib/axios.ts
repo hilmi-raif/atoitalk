@@ -1,3 +1,4 @@
+import { warnLog } from "@/lib/logger";
 import { toast } from "@/lib/toast";
 import { useAuthStore } from "@/store";
 import axios from "axios";
@@ -83,12 +84,10 @@ api.interceptors.response.use(
       const hasSession = !!useAuthStore.getState().token;
       const shouldAutoLogout = hasSession && hasAuthHeader && !isAuthEndpoint;
 
-      if (import.meta.env.DEV) {
-        console.warn(
-          `[Auth] 401 from ${requestMethod} ${requestPath || "(unknown path)"}:`,
-          data?.error || "Unauthorized"
-        );
-      }
+      warnLog(
+        `[Auth] 401 from ${requestMethod} ${requestPath || "(unknown path)"}:`,
+        data?.error || "Unauthorized"
+      );
 
       if (shouldAutoLogout) {
         useAuthStore.getState().logout();

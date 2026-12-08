@@ -1,9 +1,9 @@
 import { ThemeProvider } from "@/components/providers/theme-provider";
+import { toast } from "@/lib/toast";
 import { chatService, userService } from "@/services";
 import { useChatStore, useUIStore } from "@/store";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
-import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createQueryWrapper } from "../../../../test/query-wrapper";
 import { MobileChatActions } from "../mobile-chat-actions";
@@ -14,7 +14,7 @@ vi.mock("@/services", () => ({
   chatService: { createPrivateChat: vi.fn(), getChatById: vi.fn() },
 }));
 vi.mock("@/lib/logger", () => ({ errorLog: vi.fn() }));
-vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
+vi.mock("@/lib/toast", () => ({ toast: { error: vi.fn() } }));
 const user = { id: "u2", full_name: "Ada", username: "ada", avatar: null };
 const chat = { id: "chat-1", type: "private", name: "Ada", last_message: null };
 
