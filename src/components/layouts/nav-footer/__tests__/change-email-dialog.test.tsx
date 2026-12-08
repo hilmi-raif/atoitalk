@@ -14,7 +14,7 @@ vi.mock("@/services", () => ({
   authService: { changeEmail: vi.fn(), logout: vi.fn() },
   otpService: { sendOTP: vi.fn() },
 }));
-vi.mock("@/lib/logger", () => ({ errorLog: vi.fn() }));
+vi.mock("@/lib/logger", () => ({ errorLog: vi.fn(), warnLog: vi.fn() }));
 vi.mock("@/lib/toast", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@/components/auth/captcha", () => ({
   Captcha: forwardRef<

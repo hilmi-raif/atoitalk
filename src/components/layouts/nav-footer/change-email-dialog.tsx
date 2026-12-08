@@ -1,4 +1,4 @@
-import { Captcha, CaptchaHandle } from "@/components/auth/captcha";
+import { Captcha } from "@/components/auth/captcha";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
 import { useChangeEmail, useLogout, useSendOTP } from "@/hooks/queries";
+import { useAutoCaptcha } from "@/hooks/use-auto-captcha";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { emailSchema, otpSchema } from "@/lib/validators";
@@ -18,7 +19,7 @@ import { useUIStore } from "@/store";
 import { ApiError, User } from "@/types";
 import { AxiosError } from "axios";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { z } from "zod";
 
@@ -57,9 +58,7 @@ export function ChangeEmailDialog({
   const { mutate: sendOTP, isPending: isSendingOTP } = useSendOTP();
   const logout = useLogout();
 
-  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
-  const [isCaptchaSolving, setIsCaptchaSolving] = useState(true);
-  const captchaRef = useRef<CaptchaHandle>(null);
+  const { captchaToken, isCaptchaSolving, resetCaptcha, captchaProps } = useAutoCaptcha();
 
   const [isEmailSubmitting, setIsEmailSubmitting] = useState(false);
 
@@ -117,18 +116,14 @@ export function ChangeEmailDialog({
       {
         onSuccess: () => {
           toast.success("OTP sent to your email", { id: "otp-sent-success" });
-          captchaRef.current?.reset();
-          setCaptchaToken(null);
-          setIsCaptchaSolving(true);
+          resetCaptcha();
         },
         onError: (error) => {
           const axiosError = error as AxiosError<ApiError>;
           toast.error(axiosError.response?.data?.error || "Failed to send OTP", {
             id: "otp-sent-error",
           });
-          captchaRef.current?.reset();
-          setCaptchaToken(null);
-          setIsCaptchaSolving(true);
+          resetCaptcha();
         },
       }
     );
@@ -252,25 +247,7 @@ export function ChangeEmailDialog({
                 </motion.p>
               )}
             </AnimatePresence>
-            <Captcha
-              ref={captchaRef}
-              onVerify={(token) => {
-                setCaptchaToken(token);
-                setIsCaptchaSolving(false);
-              }}
-              onError={() => {
-                setCaptchaToken(null);
-                setIsCaptchaSolving(true);
-                if (import.meta.env.DEV) {
-                  console.warn("Captcha failed to load, retrying...");
-                }
-              }}
-              onExpire={() => {
-                setCaptchaToken(null);
-                setIsCaptchaSolving(true);
-                captchaRef.current?.reset();
-              }}
-            />
+            <Captcha {...captchaProps} />
           </div>
           <div className="flex flex-col">
             <Label htmlFor="otp" className={cn(emailErrors.otp && "text-destructive")}>

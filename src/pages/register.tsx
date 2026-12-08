@@ -1,5 +1,5 @@
 import { AuthLayout } from "@/components/auth/auth-layout";
-import { Captcha, CaptchaHandle } from "@/components/auth/captcha";
+import { Captcha } from "@/components/auth/captcha";
 import { OtpInput } from "@/components/auth/otp-input";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,6 +15,7 @@ import { PasswordInput } from "@/components/ui/password-input";
 import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
 import { useInitGoogleAuth, useRegister, useSendOTP } from "@/hooks/queries";
+import { useAutoCaptcha } from "@/hooks/use-auto-captcha";
 import { formatBanMessage } from "@/lib/date-utils";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
@@ -30,7 +31,7 @@ import { ApiError } from "@/types";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AxiosError } from "axios";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import * as z from "zod";
@@ -43,9 +44,7 @@ export default function Register() {
   const { mutate: sendOTP, isPending: isSendingOTP } = useSendOTP();
   const { mutate: initGoogleAuth, isPending: isGoogleInitPending } = useInitGoogleAuth();
 
-  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
-  const [isCaptchaSolving, setIsCaptchaSolving] = useState(true);
-  const captchaRef = useRef<CaptchaHandle>(null);
+  const { captchaToken, isCaptchaSolving, resetCaptcha, captchaProps } = useAutoCaptcha();
   const isSendingOTPRef = useRef(false);
 
   const code = searchParams.get("code");
@@ -111,16 +110,12 @@ export default function Register() {
       {
         onSuccess: () => {
           toast.success("OTP sent to your email");
-          captchaRef.current?.reset();
-          setCaptchaToken(null);
-          setIsCaptchaSolving(true);
+          resetCaptcha();
           isSendingOTPRef.current = false;
         },
         onError: (error: AxiosError<ApiError, unknown>) => {
           toast.error(error.response?.data?.error || "Failed to send OTP");
-          captchaRef.current?.reset();
-          setCaptchaToken(null);
-          setIsCaptchaSolving(true);
+          resetCaptcha();
           isSendingOTPRef.current = false;
         },
       }
@@ -154,9 +149,7 @@ export default function Register() {
         onError: (error: AxiosError<ApiError, unknown>) => {
           const msg = error.response?.data?.error || "Registration failed";
           toast.error(formatBanMessage(msg));
-          captchaRef.current?.reset();
-          setCaptchaToken(null);
-          setIsCaptchaSolving(true);
+          resetCaptcha();
         },
       }
     );
@@ -271,25 +264,7 @@ export default function Register() {
             )}
           />
 
-          <Captcha
-            ref={captchaRef}
-            onVerify={(token) => {
-              setCaptchaToken(token);
-              setIsCaptchaSolving(false);
-            }}
-            onError={() => {
-              setCaptchaToken(null);
-              setIsCaptchaSolving(true);
-              if (import.meta.env.DEV) {
-                console.warn("Captcha failed to load, retrying...");
-              }
-            }}
-            onExpire={() => {
-              setCaptchaToken(null);
-              setIsCaptchaSolving(true);
-              captchaRef.current?.reset();
-            }}
-          />
+          <Captcha {...captchaProps} />
 
           <Button
             type="submit"

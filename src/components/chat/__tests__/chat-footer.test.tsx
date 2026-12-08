@@ -28,7 +28,7 @@ vi.mock("@/components/auth/captcha", () => ({
     );
   }),
 }));
-vi.mock("@/lib/logger", () => ({ errorLog: vi.fn() }));
+vi.mock("@/lib/logger", () => ({ errorLog: vi.fn(), warnLog: vi.fn() }));
 vi.mock("@/components/ui/emoji-picker", () => ({
   EmojiPicker: ({ onEmojiSelect }: { onEmojiSelect: (emoji: { native: string }) => void }) => (
     <button onClick={() => onEmojiSelect({ native: "😀" })}>Choose emoji</button>
