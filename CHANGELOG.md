@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.2](https://github.com/hilmi-raif/atoitalk/compare/v1.1.1...v1.1.2) (2026-12-08)
+
+
+### Bug Fixes
+
+* **app:** centralize warn logging, toast wrapper, and captcha handling ([4d592e3](https://github.com/hilmi-raif/atoitalk/commit/4d592e30f3b38cb828b07291a582b517ed7d3c1d))
+
 ## [1.1.1](https://github.com/hilmi-raif/atoitalk/compare/v1.1.0...v1.1.1) (2026-12-07)
 
 
